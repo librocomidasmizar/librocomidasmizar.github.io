@@ -14,7 +14,13 @@ const AJUSTES = {
   ADMIN_INICIAL: 'nacho',
   CALENDARIO_EFEMERIDES: '3vd99gunofva0k3dgi9qpg2rdg@group.calendar.google.com', // "Aniversarios OD"
   WEB_PRELADO: 'https://opusdei.org/es-es/section/del-prelado/',
-  RSS_OPUSDEI: 'https://opusdei.org/es-es/lastarticles.xml',
+  FEEDS: ['https://opusdei.org/es-es/lastarticles.xml', 'https://opusdei.org/es-es/section/del-prelado/lastarticles.xml'],
+  // Textos recientes para que la lista no empiece vacía
+  SEMILLA: [
+    ['https://opusdei.org/es-es/article/mensaje-prelado-17-noviembre-2026/', 'Mensaje del Prelado (17 noviembre 2026)', '17/11/2026'],
+    ['https://opusdei.org/es-es/article/carta-prelado-opus-dei-contemplacion/', 'Carta del Prelado (16 octubre 2026) | Contemplación', '16/10/2026'],
+    ['https://opusdei.org/es-es/article/video-mensaje-prelado-2-octubre-2026-contemplativos/', 'Vídeo del Prelado (2 octubre 2026)', '02/10/2026']
+  ],
   FILTRO_PADRE: /prelad|padre|ocariz|ocáriz|carta-del|mensaje-del|homil/i,
   DIAS_EFEMERIDES: 7,
   MAX_NOVEDADES: 40,
@@ -268,17 +274,21 @@ function doGet() {
 
 function revisarNovedades() {
   const encontrados = {};
-  try {
-    const xml = UrlFetchApp.fetch(AJUSTES.RSS_OPUSDEI, { muteHttpExceptions: true }).getContentText();
-    xml.split(/<item[\s>]/i).slice(1).forEach(it => {
-      const titulo = limpiar_(sacar_(it, 'title'));
-      const url = limpiar_(sacar_(it, 'link')).trim();
-      const fecha = sacar_(it, 'pubDate');
-      if (url && (AJUSTES.FILTRO_PADRE.test(titulo) || AJUSTES.FILTRO_PADRE.test(url))) {
-        encontrados[normUrl_(url)] = { titulo, publicado: fecha ? fechaCorta_(new Date(fecha)) : '' };
-      }
-    });
-  } catch (e) { Logger.log('RSS no disponible: ' + e); }
+  AJUSTES.FEEDS.forEach(feed => {
+    try {
+      const xml = UrlFetchApp.fetch(feed, { muteHttpExceptions: true }).getContentText();
+      const esSeccion = feed.indexOf('del-prelado') >= 0;
+      xml.split(/<(?:item|entry)[\s>]/i).slice(1).forEach(it => {
+        const titulo = limpiar_(sacar_(it, 'title'));
+        const lk = it.match(/<link[^>]*href="([^"]+)"/i);
+        const url = (lk ? lk[1] : limpiar_(sacar_(it, 'link'))).trim();
+        const fecha = sacar_(it, 'published') || sacar_(it, 'pubDate') || sacar_(it, 'updated');
+        if (url && /\/article\//.test(url) && (esSeccion || AJUSTES.FILTRO_PADRE.test(titulo) || AJUSTES.FILTRO_PADRE.test(url))) {
+          encontrados[normUrl_(url)] = { titulo, publicado: fechaDeTitulo_(titulo) || (fecha ? fechaCorta_(new Date(fecha)) : '') };
+        }
+      });
+    } catch (e) { Logger.log('Canal no disponible: ' + feed + ' ' + e); }
+  });
 
   try {
     const html = UrlFetchApp.fetch(AJUSTES.WEB_PRELADO, { muteHttpExceptions: true }).getContentText();
@@ -295,6 +305,7 @@ function revisarNovedades() {
     }
   } catch (e) { Logger.log('Página del Prelado no disponible: ' + e); }
 
+  AJUSTES.SEMILLA.forEach(([u, t, f]) => { if (!encontrados[normUrl_(u)]) encontrados[normUrl_(u)] = { titulo: t, publicado: f }; });
   const sh = hoja_().getSheetByName('Novedades');
   const filas = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues() : [];
   const yaEstan = new Set(filas.map(f => normUrl_(String(f[0]))));
