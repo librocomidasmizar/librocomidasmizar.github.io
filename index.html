@@ -484,7 +484,7 @@ const FB_CONFIG = {
   appId: "1:574865497497:web:ec6708809617672cd50708"
 };
 const DOMINIO = "libro-comidas-mizar.app";
-const VERSION = "2026.11.29-1";
+const VERSION = "2026.11.29-2";
 
 const fbApp = initializeApp(FB_CONFIG);
 const auth = getAuth(fbApp);
@@ -1277,9 +1277,15 @@ function parteHTML(f, anon, sinAvisos){
         <td>${o.sel.comida==="no"?"—":esc(comidaTxt(o.sel))}</td><td>${o.sel.cena?"Sí":"—"}</td><td>${o.sel.desayuno?"Sí":"—"}</td>
         <td>${o.sel.llevar==="nada"?"—":(o.sel.llevar==="tupper"?"Tupper":"Bolsa")}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">No hay comensales activos.</div>`}`}`;
 }
-/* Quién está fuera en lo que cubre el parte del día f: comida y cena de f y desayuno de f+1 */
-const ausParteLista = f => activos().map(r=>({r, a: ausEn(r.id,f,1) || ausEn(r.id,f,2) || ausEn(r.id,addDays(f,1),0)})).filter(x=>x.a);
-const ausParteTxt = (a, f) => { const t = ausEstadoTxt(a, f); return (t.charAt(0).toLowerCase()+t.slice(1)).replace(/^fuera · /,""); };
+/* Quién está fuera ese mismo día f: el día que se va, los días intermedios y el día que vuelve (no el día de antes) */
+const ausParteLista = f => activos().map(r=>({r, a: ausDe(r.id).find(a => a.sal===f || a.vue===f || (a.sal<f && f<a.vue)) || null})).filter(x=>x.a);
+const ausParteTxt = (a, f) => {
+  const dia = f===today() ? "hoy" : "el "+diaC(f);
+  const t = a.sal===f ? "se va "+dia+" "+ausSalidaTxt(a)+" · "+ausVuelveTxt(a)
+          : a.vue===f ? "vuelve "+dia+" a "+VERBO_M[a.vueM]
+          : "está fuera "+dia+" · "+ausVuelveTxt(a);
+  return t + (a.motivo ? " ("+a.motivo+")" : "");
+};
 function ausParteHTML(f, anon){
   const l = ausParteLista(f);
   if (!l.length) return "";
