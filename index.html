@@ -484,7 +484,7 @@ const FB_CONFIG = {
   appId: "1:574865497497:web:ec6708809617672cd50708"
 };
 const DOMINIO = "libro-comidas-mizar.app";
-const VERSION = "2026.11.28-2";
+const VERSION = "2026.11.29-1";
 
 const fbApp = initializeApp(FB_CONFIG);
 const auth = getAuth(fbApp);
@@ -612,8 +612,9 @@ function fueraEnDia(rid, f){ return ausEn(rid,f,0) || ausEn(rid,f,1) || ausEn(ri
 function fueraDelTodo(rid, f){ return !!(ausEn(rid,f,0) && ausEn(rid,f,1) && ausEn(rid,f,2)); }
 function ausEstadoTxt(a, f){
   const empieza = mk(a.ini,a.iniM) > mk(f,0), acaba = a.vue===f;
-  const dia = f===today() ? "hoy" : "el "+diaC(f);
-  if (empieza) return "Se va "+dia+" "+ausSalidaTxt(a)+" · "+ausVuelveTxt(a);
+  const rel = d => d===today() ? "hoy" : d===addDays(today(),1) ? "mañana, "+diaC(d)+"," : "el "+diaC(d);
+  const dia = rel(f);
+  if (empieza) return "Se va "+rel(a.sal)+" "+ausSalidaTxt(a)+" · "+ausVuelveTxt(a);
   if (acaba) return "Vuelve "+dia+" a "+VERBO_M[a.vueM];
   return "Fuera · "+ausVuelveTxt(a);
 }
