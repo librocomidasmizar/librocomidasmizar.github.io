@@ -103,6 +103,18 @@ with sync_playwright() as p:
     b, g = abrir(p, "coc", ANTES); t = g.evaluate("document.getElementById('app').innerText"); nombres = [d["nombre"] for k,d in seed().items() if k.startswith("nombres/") and k not in("nombres/coc","nombres/ads")]
     vale("la administración nunca ve nombres", not any(n in t for n in nombres)); b.close()
 
+    print("Tarjetas y desplegables en el móvil")
+    d10 = seed(); d10["adscritos/2027-01-05"] = {"fecha":"2027-01-05","normal":0,"segundo":0,"propNormal":5,"propSegundo":2,"estado":"pendiente","autor":"ads","ts":1}
+    d10["eventos/e9"] = {"titulo":"Cinefórum","fecha":"2027-01-08","fin":"2027-01-08","hora":"20:30","tipo":"evento","estado":"pendiente","autor":"u8","ts":1}
+    b, g = abrir(p, "u0", ANTES, ancho=360, alto=740, db=d10)
+    for t, boton in (("extras","ads-ok"),("calendario","ev-ok")):
+        toca(g, a="tab", v=t); r = g.evaluate("a=>{const r=document.querySelector(`[data-a=${a}]`).closest('.res'); return r.children[0].getBoundingClientRect().width/r.getBoundingClientRect().width}", boton)
+        vale(f"{t}: el texto de la propuesta ocupa el ancho de la tarjeta", r>.8, r)
+    for t in ("parte","notas","consultas"):
+        toca(g, a="tab", v=t); r = g.evaluate("(()=>{document.querySelectorAll('details').forEach(d=>d.open=true); return [...document.querySelectorAll('details .input')].map(e=>Math.round(e.closest('details').getBoundingClientRect().right-e.getBoundingClientRect().right))})()")
+        vale(f"{t}: ningún recuadro se sale de su desplegable", r and min(r)>=0, r)
+    b.close()
+
     print("Resumen mensual")
     db6 = seed(); faltan = ["2026-11-25","2026-12-10","2026-12-28"]
     for f in faltan: db6.pop("partes/"+f)

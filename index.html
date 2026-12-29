@@ -37,6 +37,7 @@
   --accent:#E2B357; --accent-t:#E2B357; --accent-ink:#1E1606; --cerr-t:#C3CFC8; --accent-soft:#3A301E; --danger:#E7897A; --danger-soft:#3B221E; --cena:#93B2EC;
 }
 *,*::before,*::after{box-sizing:inherit}
+details>:not(summary){box-sizing:border-box} /* dentro de un desplegable no se hereda: los recuadros se salían por la derecha */
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -335,6 +336,7 @@ details.plegable[open] summary{margin-bottom:10px}
 /* Residents admin */
 .res{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px}
 .res.off{opacity:.55}
+@media (max-width:520px){.res.prop{grid-template-columns:1fr}} /* propuestas: en el móvil, los botones debajo del texto */
 .panel{background:var(--surface);border:2px solid var(--primary);border-radius:14px;padding:16px;margin-bottom:16px}
 
 
@@ -606,7 +608,7 @@ const FB_CONFIG = {
   appId: "1:574865497497:web:ec6708809617672cd50708"
 };
 const DOMINIO = "libro-comidas-mizar.app";
-const VERSION = "2026.12.29-5"; // al cambiarla, cambiar también version.json (las pruebas lo comprueban)
+const VERSION = "2026.12.29-6"; // al cambiarla, cambiar también version.json (las pruebas lo comprueban)
 
 const fbApp = initializeApp(FB_CONFIG);
 const auth = getAuth(fbApp);
@@ -2331,9 +2333,9 @@ function calendarioView(modo){
   const pendientes = S.eventos.filter(e=>e.estado==="pendiente");
   const misProp = modo==="residente" ? S.eventos.filter(e=>e.autor===S.session.uid && (e.estado==="pendiente" || e.estado==="rechazado")) : [];
   const cola = modo==="admin" && pendientes.length ? `<div class="panel" style="border-color:var(--accent)"><h3 style="margin-bottom:4px">Propuestas de residentes pendientes (${pendientes.length})</h3><p class="muted small" style="margin-top:0">Si el texto incluye nombres de residentes, recházala: la administración no debe verlos.</p>
-      ${pendientes.map(e=>`<div class="res"><div><strong>${esc(cuandoEv(e))}</strong>${e.repite&&e.repite!=="no"?" ("+esc(REPITE[e.repite].toLowerCase())+")":""}: ${esc(e.titulo)}${e.detalle?`<div class="small muted">${esc(e.detalle).replace(/\n/g,"<br>")}</div>`:""}<div class="small muted">Propuesto por ${esc((resById(e.autor)||{}).nombre||"un residente")}</div></div>
+      ${pendientes.map(e=>`<div class="res prop"><div><strong>${esc(cuandoEv(e))}</strong>${e.repite&&e.repite!=="no"?" ("+esc(REPITE[e.repite].toLowerCase())+")":""}: ${esc(e.titulo)}${e.detalle?`<div class="small muted">${esc(e.detalle).replace(/\n/g,"<br>")}</div>`:""}<div class="small muted">Propuesto por ${esc((resById(e.autor)||{}).nombre||"un residente")}</div></div>
         <div class="row"><button class="btn" data-a="ev-ok" data-id="${e.id}">Aprobar</button><button class="btn danger" data-a="ev-no" data-id="${e.id}">Rechazar</button></div></div>`).join("")}</div>` : "";
-  const mias = misProp.length ? `<h3 style="margin:6px 0 8px">Tus propuestas</h3>${misProp.map(e=>`<div class="res"><div><strong>${esc(cuandoEv(e))}</strong>: ${esc(e.titulo)}</div><div class="row"><span class="tag ${e.estado==="pendiente"?"plantilla":"cerrado"}">${e.estado==="pendiente"?"Pendiente de aprobar":"No aprobado"}</span><button class="link" data-a="ev-del" data-id="${e.id}">Quitar</button></div></div>`).join("")}` : "";
+  const mias = misProp.length ? `<h3 style="margin:6px 0 8px">Tus propuestas</h3>${misProp.map(e=>`<div class="res prop"><div><strong>${esc(cuandoEv(e))}</strong>: ${esc(e.titulo)}</div><div class="row"><span class="tag ${e.estado==="pendiente"?"plantilla":"cerrado"}">${e.estado==="pendiente"?"Pendiente de aprobar":"No aprobado"}</span><button class="link" data-a="ev-del" data-id="${e.id}">Quitar</button></div></div>`).join("")}` : "";
   const form = modo==="residente" ? `<div class="panel"><h3 style="margin-bottom:6px">Proponer un evento</h3><p class="muted small" style="margin-top:0">Un administrador lo revisará antes de que aparezca en el calendario.</p>
       ${camposFecha()}
       <div class="field"><label for="ev_tit">Qué se celebra</label><input class="input" id="ev_tit" data-draft="ev_tit" maxlength="80" placeholder="Por ejemplo: cena de inicio de curso" value="${esc(draft("ev_tit"))}"></div>
@@ -2575,7 +2577,7 @@ function adsColaHTML(){
   const l = adsPendientes(); if (!l.length) return "";
   return `<div class="panel" style="border-color:var(--accent)"><h3 style="margin-bottom:4px">Propuestas del jefe de adscritos (${l.length})</h3><p class="muted small" style="margin-top:0">No se suman al parte hasta que las apruebes.</p>
     ${l.map(a=>{ const p = adsProp(a), lk = locked(a.fecha), antes = (a.normal||0)+(a.segundo||0);
-      return `<div class="res"><div><strong>${esc(fmtLong(a.fecha))}</strong><div class="small">Propone <b>${p.normal}</b> en turno normal y <b>${p.segundo}</b> en 2.º turno.</div>${antes?`<div class="small muted">Aprobado hasta ahora: ${a.normal||0} normal y ${a.segundo||0} en 2.º turno.</div>`:""}${lk?`<div class="small" style="color:var(--danger)">El parte de ese día ya está cerrado: si lo apruebas, avisa a la administración.</div>`:""}</div>
+      return `<div class="res prop"><div><strong>${esc(fmtLong(a.fecha))}</strong><div class="small">Propone <b>${p.normal}</b> en turno normal y <b>${p.segundo}</b> en 2.º turno.</div>${antes?`<div class="small muted">Aprobado hasta ahora: ${a.normal||0} normal y ${a.segundo||0} en 2.º turno.</div>`:""}${lk?`<div class="small" style="color:var(--danger)">El parte de ese día ya está cerrado: si lo apruebas, avisa a la administración.</div>`:""}</div>
         <div class="row"><button class="btn" data-a="ads-ok" data-f="${a.fecha}">Aprobar</button><button class="btn danger" data-a="ads-no" data-f="${a.fecha}">Rechazar</button></div></div>`; }).join("")}</div>`;
 }
 function adscritosView(){
