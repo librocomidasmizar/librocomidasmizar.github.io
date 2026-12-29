@@ -12,7 +12,7 @@ def parte(p, db, hora=DESPUES, dias=0, uid="coc"):
     b, g = abrir(p, uid, hora, db=db)
     if uid!="coc": toca(g, a="tab", v="parte")
     if dias: toca(g, a="parteday", v=str(dias)); g.wait_for_timeout(300)
-    r = g.evaluate("[document.querySelector('.est').innerText, ...[...document.querySelectorAll('.kpd b')].map(x=>Number(x.innerText))]"); b.close(); return r
+    r = g.evaluate("[document.querySelector('.est').innerText, ...[...document.querySelectorAll('.pt-g .pt-n')].map(x=>Number(x.innerText))]"); b.close(); return r
 def esperado(db, f):
     """El recuento hecho aparte, a mano, para compararlo con el de la aplicación."""
     wd = D.date.fromisoformat(f).weekday(); com = cen = des = lle = 0; sig = (D.date.fromisoformat(f)+D.timedelta(1)).isoformat()
@@ -42,6 +42,7 @@ with sync_playwright() as p:
     hoy0, sem0 = parte(p, db), parte(p, db, dias=-7)
     vale("el parte de hoy coincide con el recuento hecho aparte", hoy0[1:]==esperado(db,"2026-12-29"), (hoy0, esperado(db,"2026-12-29")))
     vale("y el de hace una semana (se pide al consultarlo)", sem0[1:]==esperado(db,"2026-12-22"), (sem0, esperado(db,"2026-12-22")))
+    b, g = abrir(p, "coc", DESPUES, db=db); vale("los turnos suman el total de la comida", g.evaluate("[...document.querySelectorAll('.pt-c-f b')].reduce((a,x)=>a+Number(x.innerText),0)")==hoy0[1]); b.close()
     vale("a las 10:05 sale como cerrado", "definitivo" in hoy0[0], hoy0[0])
     def plantilla(hora, cambios, base=db):
         b, g = abrir(p, "u5", hora, db=base); toca(g, a="tab", v="plantilla")
@@ -82,8 +83,8 @@ with sync_playwright() as p:
 
     print("Administradores")
     b, g = abrir(p, "u0", DESPUES, db=db); toca(g, a="tab", v="parte"); toca(g, a="parteday", v="-7"); g.wait_for_timeout(300)
-    n = g.evaluate("Number(document.querySelector('.kpd b').innerText)"); toca(g, a="ed-abrir", id="u5", f="2026-12-22"); toca(g, a="ed-set", k="comida", v="no"); toca(g, a="ed-guardar"); g.wait_for_timeout(400)
-    vale("corregir un parte pasado se ve al momento", g.evaluate("Number(document.querySelector('.kpd b').innerText)")==n-1); b.close()
+    n = g.evaluate("Number(document.querySelector('.pt-g .pt-n').innerText)"); toca(g, a="ed-abrir", id="u5", f="2026-12-22"); toca(g, a="ed-set", k="comida", v="no"); toca(g, a="ed-guardar"); g.wait_for_timeout(400)
+    vale("corregir un parte pasado se ve al momento", g.evaluate("Number(document.querySelector('.pt-g .pt-n').innerText)")==n-1); b.close()
     b, g = abrir(p, "u0", ANTES); toca(g, a="tab", v="usuarios"); g.fill("#us_q", "berm"); g.wait_for_timeout(200); vale("buscar un usuario", g.locator(".us").count()==1 and "Ignacio Bermejo" in g.inner_text(".us"))
     g.click(".us"); g.wait_for_timeout(200); g.fill("#rf_regimen", "Sin sal"); g.click('[data-a="res-save"]'); g.wait_for_timeout(400); vale("editarlo", g.evaluate("__DB['privados/u11'].regimen")=="Sin sal")
     toca(g, a="tab", v="ajustes"); toca(g, a="aj-sec", v="horas"); g.fill("#cf_h1", "10:15"); g.click('[data-a="cfg-save"]'); g.wait_for_timeout(300); vale("cambiar la hora límite", g.evaluate("__DB['config/general'].horasDia[1]")=="10:15"); b.close()

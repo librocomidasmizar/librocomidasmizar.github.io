@@ -516,23 +516,25 @@ details.ln-d .den{padding:0 12px 12px 42px;font-size:15px}
 .pt-e{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}
 .pt-e .est{display:inline-flex;font-weight:700;font-size:14.5px;line-height:1.25;border-radius:999px;padding:8px 13px;background:var(--accent-soft);color:var(--accent-t)}
 .pt-e .est.def{background:var(--soft);color:var(--primary)}
-.kpd-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 8px}
-.kpd{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-width:0}
-.kpd span{display:flex;gap:7px;align-items:center;font-size:14.5px;font-weight:700;color:var(--muted);white-space:nowrap}
-.kpd svg{width:19px;height:19px;flex:none}
-.kpd b{display:block;font-family:var(--head);font-weight:750;font-size:38px;line-height:1.08;font-variant-numeric:tabular-nums}
-.kpd small{display:block;font-size:13px;color:var(--muted);line-height:1.3}
-.kpd.gr{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
-.kpd.gr span,.kpd.gr small{color:var(--primary-ink)}
+.pt-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 8px}
+.pt-t{display:flex;gap:7px;align-items:center;font-size:15px;font-weight:700;white-space:nowrap}
+.pt-t svg{width:19px;height:19px;flex:none}
+.pt-n{font-family:var(--head);font-weight:750;font-variant-numeric:tabular-nums}
+.pt-c{background:var(--primary);color:var(--primary-ink);border-radius:14px;padding:11px 14px 6px;min-width:0}
+.pt-c .pt-n{font-size:50px;line-height:1.05;margin:1px 0 7px}
+.pt-c-f{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid color-mix(in srgb, var(--primary-ink) 28%, transparent);padding:5px 0;font-size:15.5px;line-height:1.2}
+.pt-c-f small{display:block;font-size:12.5px;line-height:1.2}
+.pt-c-f b{font-family:var(--head);font-weight:750;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.pt-l{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
+.pt-k{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:7px 12px;display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}
+.pt-k .pt-t{color:var(--muted)}
+.pt-k small{display:block;font-size:13px;line-height:1.25;color:var(--muted)}
+.pt-k .pt-t{gap:5px}
+.pt-k .pt-n{font-size:32px;line-height:1}
 .rgm{background:var(--danger-soft);border-radius:14px;padding:10px 14px;margin:0 0 8px;font-size:15px;line-height:1.4}
 .rgm h3{display:flex;gap:7px;align-items:center;color:var(--danger);font-size:16px;margin:0 0 4px}
 .rgm h3 svg{width:19px;height:19px}
 .rgm ul{list-style:none;margin:0;padding:0}
-.trn{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:0 0 8px;text-align:center;font-size:14.5px;color:var(--muted)}
-.trn > div{padding:8px 4px;border-right:1px solid var(--line)}
-.trn > div:last-child{border-right:0}
-.trn b{display:block;font-family:var(--head);font-weight:750;font-size:24px;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums}
-.trn small{display:block;font-size:12.5px;line-height:1.25}
 .pt-x{margin:14px 0 0}
 @media (max-width:640px){.tabla-dt th,.tabla-dt td{white-space:normal;padding:9px 6px;font-size:14.5px;line-height:1.3;vertical-align:top}.tabla-dt th:nth-child(n+3),.tabla-dt td:nth-child(n+3){text-align:center}.tabla-dt td:first-child{padding-left:10px}}
 /* Ajustes y usuarios */
@@ -562,10 +564,9 @@ details.ln-d .den{padding:0 12px 12px 42px;font-size:15px}
   .day-head.fd{padding:5px 10px} .fd-h{padding:2px 10px 0}
   .fd-d b{font-size:15px} .fd-c{font-size:13.5px;padding:4px 8px} .fd-i{width:29px;height:29px}
   .bt{font-size:14px} .bt small{font-size:12.5px} .hoyc{padding:10px} .tres{gap:6px}
-  .weeknav h2{font-size:17px} .pt-e .est{font-size:13.5px;padding:8px 11px} .kpd{padding:9px 10px} .kpd span{font-size:13.5px;gap:5px}
+  .weeknav h2{font-size:17px} .pt-e .est{font-size:13.5px;padding:8px 11px} .pt-c{padding:10px 11px 5px} .pt-k{padding:7px 10px} .pt-t{font-size:14px;gap:5px} .pt-c-f{font-size:14.5px} .pt-k .pt-n{font-size:30px}
   .bn{font-size:11px} .mini-b svg{flex:none}
 }
-@media (min-width:700px){ .kpd-g{grid-template-columns:repeat(4,minmax(0,1fr))} }
 </style>
 </head>
 <body>
@@ -591,7 +592,7 @@ const FB_CONFIG = {
   appId: "1:574865497497:web:ec6708809617672cd50708"
 };
 const DOMINIO = "libro-comidas-mizar.app";
-const VERSION = "2026.12.29-3"; // al cambiarla, cambiar también version.json (las pruebas lo comprueban)
+const VERSION = "2026.12.29-4"; // al cambiarla, cambiar también version.json (las pruebas lo comprueban)
 
 const fbApp = initializeApp(FB_CONFIG);
 const auth = getAuth(fbApp);
@@ -1517,11 +1518,12 @@ function regimenesHTML(d, anon, man){
 }
 /* El parte en pantalla: primero los números. (El impreso y el PDF llevan su propio formato: parteHTML y descargarPDF.) */
 function parteVista(f, anon){
-  const d = datosParte(f), lk = locked(f), mD = DIAS[wd(addDays(f,1))].toLowerCase(), m3 = mD.slice(0,3)+".";
-  const exB = sumaBolsas(d.bolsasExtra), exC = d.turnos.reduce((a,t)=>a+t[2],0) + exB, adC = d.turnos.reduce((a,t)=>a+t[3],0);
+  const d = datosParte(f), lk = locked(f), mD = DIAS[wd(addDays(f,1))].toLowerCase();
+  const exB = sumaBolsas(d.bolsasExtra), exC = d.turnos.reduce((a,t)=>a+t[2],0) + exB;
   const total = d.turnos.reduce((a,t)=>a+t[1].length,0) + d.bolsas.length + exC, nLl = d.tupper.length + d.bolsaM.length, nB = d.bolsas.length + exB;
-  const k = (cls, ico, l, n, sub) => `<div class="kpd ${cls}"><span>${svg(ico)}${l}</span><b>${n}</b>${sub?`<small>${esc(sub)}</small>`:""}</div>`;
-  const tr = (n, l, sub) => `<div><b>${n}</b>${l}${sub?`<small>${esc(sub)}</small>`:""}</div>`;
+  const dia = f===today() ? "hoy" : DIAS[wd(f)].toLowerCase(), masTxt = (e, a) => incluyeCorto(e, a).replace("incluye ","");
+  const turno = (l, n, sub) => `<div class="pt-c-f"><span>${l}${sub?`<small>+ ${esc(sub)}</small>`:""}</span><b>${n}</b></div>`;
+  const lado = (ico, l, n, sub) => `<section class="pt-k"><div style="min-width:0"><div class="pt-t">${svg(ico)}${l}</div>${sub.filter(Boolean).map(x=>`<small>${esc(x)}</small>`).join("")}</div><span class="pt-n">${n}</span></section>`;
   const llevarTxt = [d.tupper.length ? d.tupper.length+" tupper" : "", d.bolsaM.length ? d.bolsaM.length+" en bolsa" : ""].filter(Boolean).join(" y ");
   const fuera = ausParteLista(f).sort((x,y)=>String(anon?iniciales(x.r):x.r.nombre||"").localeCompare(String(anon?iniciales(y.r):y.r.nombre||""),"es"));
   const plega = (id, ico, tit, den) => `<details class="ln-d no-print" ${S.drafts[id]?"open":""}><summary data-a="plegar" data-v="${id}">${svg(ico)}<span class="ln-t">${tit}</span></summary><div class="den">${den}</div></details>`;
@@ -1529,9 +1531,12 @@ function parteVista(f, anon){
   const vis = new Set(), prox = eventosEntre(today(), addDays(today(),3)).filter(x=>{ if (x.tipo==="cumple" || vis.has(x.clave)) return false; vis.add(x.clave); return true; });
   return `<div class="pt-e"><span class="est ${lk?"def":""}">${lk ? "Cerrado: es el definitivo" : `Provisional · cierra ${f===today() ? "" : "el "+esc(diaC(f))+" "}a las ${esc(h0(horaCierre(f)))}`}</span>
       <span class="row no-print" style="gap:6px;flex-wrap:nowrap"><button class="mini-b" data-a="pdf" data-f="${f}">PDF</button><button class="mini-b solo" data-a="print" data-f="${f}" aria-label="Imprimir">${svg("imprimir")}</button></span></div>
-    <div class="kpd-g">${k("gr","plato","Comida", total, incluyeCorto(exC, adC))}${k("","luna","Cena", d.cena[0].length+d.cena[1], incluyeCorto(d.cena[1],0))}${k("","cafe","Desayuno "+m3, d.desayuno[0].length+d.desayuno[1], incluyeCorto(d.desayuno[1],0))}${k("","bolsa","Llevar "+m3, nLl, llevarTxt)}</div>
+    <div class="pt-g">
+      <section class="pt-c"><div class="pt-t">${svg("plato")}Comida</div><div class="pt-n">${total}</div>
+        ${d.turnos.map(t=>turno(t[0].replace("Turno normal","Normal"), t[1].length+t[2], masTxt(t[2],t[3]))).join("")}${nB ? turno("En bolsa", nB, masTxt(exB,0)) : ""}</section>
+      <div class="pt-l">${lado("luna","Cena", d.cena[0].length+d.cena[1], [dia, masTxt(d.cena[1],0)])}${lado("cafe","Desayuno", d.desayuno[0].length+d.desayuno[1], [mD, masTxt(d.desayuno[1],0)])}${lado("bolsa","Llevar", nLl, [mD, llevarTxt])}</div>
+    </div>
     ${regimenesHTML(d, anon, mD)}
-    <div class="trn">${d.turnos.map(t=>tr(t[1].length+t[2], t[0].replace("Turno normal","Normal"), incluyeCorto(t[2],t[3]).replace("incluye ","+ "))).join("")}${nB ? tr(nB, "En bolsa", "") : ""}</div>
     ${nB ? `<div class="ln">${svg("reloj")}<span class="ln-t">${bolsasPorHora(d.bolsas, d.bolsasExtra, anon).map(x=>`<b>${esc(x.h)}</b>: ${x.n} ${x.n===1?"bolsa":"bolsas"}${x.det?` <span class="muted">(${esc(x.det)})</span>`:""}`).join("<br>")}</span></div>` : ""}
     ${!anon && nLl ? `<div class="ln">${svg("tupper")}<span class="ln-t"><b>Se llevan el ${mD}:</b> ${[...d.tupper,...d.bolsaM].map(o=>esc(o.r.nombre)+" ("+(o.sel.llevar==="tupper"?"tupper":"bolsa")+")").join(", ")}</span></div>` : ""}
     ${anon ? d.avisos.map(t=>`<div class="ln av">${svg("chincheta")}<span class="ln-t"><b>Aviso:</b> ${esc(t).replace(/\n/g,"<br>")}</span></div>`).join("") : ""}
@@ -2593,7 +2598,7 @@ const NOVEDADES = [
     const b = s => "<b>"+s+"</b>", me = resById(S.session && S.session.uid), com = rol==="residente" || (rol==="admin" && me && esComensal(me)), l = [];
     if (com) l.push(["Mi semana, de un vistazo", [ "La semana cabe en una pantalla. La "+b("taza")+" es el desayuno y la "+b("luna")+", la cena.", "El día que toca apuntar sale destacado, con lo que falta para el cierre: toca "+b("Comida")+" o "+b("Cena")+" y ya está cambiado.", "Al cambiar algo verás "+b("«Guardado»")+".", "Para una ausencia de varios días, el botón "+b("«Me voy»")+", arriba." ]],
       ["Plantilla fija", [ "Si la cambias después de la hora límite, el cambio vale "+b("desde el siguiente parte")+"." ]]);
-    if (rol==="cocina" || rol==="admin") l.push(["Parte del día: los números primero", [ "Arriba, cuántos comen, cenan, desayunan y se llevan comida. Debajo, los "+b("regímenes")+", los turnos y los avisos.", "Un parte cerrado "+b("ya no cambia")+" aunque alguien modifique su plantilla." ]]);
+    if (rol==="cocina" || rol==="admin") l.push(["Parte del día: los números primero", [ "Arriba, cuántos comen, cenan, desayunan y se llevan comida. La comida lleva dentro cuántos hay en cada turno. Debajo, los "+b("regímenes")+" y los avisos.", "Un parte cerrado "+b("ya no cambia")+" aunque alguien modifique su plantilla." ]]);
     if (rol==="admin") l.push(["Usuarios y Ajustes", [ b("Usuarios")+" tiene buscador y filtros; toca a una persona para editarla. "+b("Ajustes")+" está ordenado por apartados." ]]);
     if (rol!=="adscritos") l.push(["Sin notificaciones al móvil", [ "La aplicación ya no envía notificaciones. Los avisos y los mensajes se ven al entrar." ]]);
     l.push(["También sin conexión", [ "La aplicación se abre aunque no haya cobertura, con lo último que se guardó en el dispositivo." ]]);
