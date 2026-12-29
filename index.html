@@ -383,12 +383,24 @@ details.plegable[open] summary{margin-bottom:10px}
 .ef-sw[aria-checked="true"] span{left:24px}
 .ef-busca{flex-wrap:nowrap;margin-bottom:14px}
 .ef-busca .input{flex:1;min-width:0}
-.ef-mini{display:flex;align-items:center;gap:10px;background:var(--accent-soft);border-radius:12px;padding:7px 6px 7px 12px;margin:10px 0 12px}
-.ef-mini > svg{width:20px;height:20px;flex:none;color:var(--accent-t)}
-.ef-x{flex:none;width:36px;height:36px;border:0;background:none;color:var(--accent-t);font-size:22px;line-height:1;cursor:pointer;border-radius:50%}
-.ef-mini-t{flex:1;min-width:0;display:block;text-align:left;background:none;border:0;padding:2px 0;color:var(--ink);font:inherit;cursor:pointer}
-.ef-mini-x{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
-.ef-mini-n{flex:none;font-size:13px;font-weight:700;color:var(--accent-t)}
+/* La efeméride del día: una línea al abrir; al tocarla se despliega el texto entero */
+.ef-dia{background:var(--accent-soft);border-radius:12px;margin:0 0 10px}
+.ef-dia-h{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;text-align:left;background:none;border:0;border-radius:12px;padding:8px 12px;color:var(--ink);font-size:15px;line-height:1.3}
+.ef-dia-h > svg{width:20px;height:20px;flex:none;color:var(--accent-t)}
+.ef-dia-x{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ef-dia-n{flex:none;font-size:13px;font-weight:700;color:var(--accent-t)}
+.ef-dia-h::after{content:"";width:8px;height:8px;margin:-4px 3px 0 0;border:solid var(--accent-t);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none}
+.ef-dia-h[aria-expanded="true"]::after{transform:rotate(225deg);margin-top:4px}
+.ef-dia-h:disabled{cursor:default} .ef-dia-h:disabled::after{display:none}
+.ef-dia-c{padding:0 14px 12px}
+.ef-dia-c article + article{border-top:1px solid color-mix(in srgb, var(--accent) 35%, transparent);margin-top:10px;padding-top:4px}
+.ef-dia-c .ef-y b{color:var(--ink)}
+.ef-dia-c .ef-t{margin:4px 0 6px}
+.cuenta button.cu-sw{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cu-sw small{display:block;font-weight:400;color:var(--muted);font-size:13.5px;line-height:1.3}
+.sw{flex:none;width:46px;height:28px;border-radius:999px;background:var(--line);position:relative}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+[aria-checked="true"] > .sw{background:var(--primary)} [aria-checked="true"] > .sw::after{left:22px}
 .ef-hit{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .toast{width:max-content;position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;max-width:90vw;z-index:10}
 /* Resumen del mes y panel */
@@ -578,7 +590,7 @@ const FB_CONFIG = {
   appId: "1:574865497497:web:ec6708809617672cd50708"
 };
 const DOMINIO = "libro-comidas-mizar.app";
-const VERSION = "2026.12.29-1"; // al cambiarla, cambiar también version.json (las pruebas lo comprueban)
+const VERSION = "2026.12.29-2"; // al cambiarla, cambiar también version.json (las pruebas lo comprueban)
 
 const fbApp = initializeApp(FB_CONFIG);
 const auth = getAuth(fbApp);
@@ -1142,7 +1154,8 @@ function cabecera(nombre, esAdm, rolTxt, titulo){
     ${S.cuenta ? `<div class="cuenta no-print"><div class="yo">${esc(nombre)}<small>${esc(rolTxt || (esAdm?"Administrador":"Residente"))}</small></div>
       ${esAdm?`<button data-a="vista-admon">Ver como la administración</button>`:""}
       <button data-a="guia">Cómo se usa</button>
-      ${rolDe(resById(S.session && S.session.uid))==="cocina" ? `<button data-a="ef-ajustes">Efemérides de la Obra${efCardOn()?" · al entrar":""}</button>` : ""}
+      ${rolDe(resById(S.session && S.session.uid))==="cocina" ? `<button data-a="ef-ajustes">Efemérides de la Obra</button>` : ""}
+      ${verEfem() ? interruptorEfem() : ""}
       ${instalada() ? "" : `<button data-a="instalar-ver">Instalar en este móvil</button>`}
       ${novedadesDe(rolDe(resById(S.session && S.session.uid)), "").length ? `<button data-a="nov">Novedades</button>` : ""}
       <button data-a="pw-ver">Cambiar contraseña</button>
@@ -2321,7 +2334,8 @@ function calendarioView(modo){
 const rolActual = () => { const me = S.session && resById(S.session.uid); return me ? rolDe(me) : ""; };
 const verEfem = () => { const r = rolActual(); return !S.vista && (r==="residente" || r==="admin" || r==="cocina"); };
 const mdDe = f => f.slice(5);
-const efCardOn = () => { try { const v = localStorage.getItem("mizar.efCard"); return rolActual()==="cocina" ? v==="1" : v!=="0"; } catch(e){ return rolActual()!=="cocina"; } }; // la administración: apagado hasta que lo elija
+/* Al abrir, la ven todos; cada uno puede quitarla en su dispositivo desde el círculo (los administradores, también en Ajustes) */
+const efDiaOn = () => leeLS("mizar.efDia")!=="0";
 async function cargarIndiceEfem(){
   try { const s = await S.db.doc("efemerides/_indice").get(); S.efIdx = s.exists ? (s.data().n||{}) : {}; } catch(e){ console.warn("Efemérides:", e); S.efIdx = {}; }
   render();
@@ -2354,16 +2368,21 @@ function extracto(x){
 }
 const parrafos = x => String(x||"").trim().split(/\n+/).filter(p=>p.trim()).map(p=>`<p class="ef-p">${esc(p.trim())}</p>`).join("");
 function tarjetaEfem(){
-  if (!verEfem() || !efCardOn()) return "";
-  const f = today(), l = efItems(mdDe(f));
-  if (!l || !l.length) return "";
-  const it = l[0];
-  return `<div class="ef-mini no-print">${svg("efemerides")}<button class="ef-mini-t" data-a="ef-ir" data-f="${f}" data-i="0" aria-label="Tal día como hoy: ${esc(efTit(it))}. Leer"><span class="ef-mini-x">${it.a?`<b>${it.a}</b> · `:""}${esc(it.t)}</span></button>${l.length>1?`<span class="ef-mini-n">1 de ${l.length}</span>`:""}<button class="ef-x" data-a="ef-card" aria-label="Quitar «Tal día como hoy»">×</button></div>`;
+  if (!["residente","admin","cocina"].includes(rolActual()) || (!S.vista && !efDiaOn())) return "";
+  const f = today(), md = mdDe(f), l = efItems(md);
+  if (l ? !l.length : S.efIdx && !efCuenta(md)) return "";
+  /* Mientras carga se reserva el hueco, para que la pantalla no salte */
+  if (!l) return `<div class="ef-dia no-print"><button class="ef-dia-h" disabled>${svg("efemerides")}<span class="ef-dia-x muted">Tal día como hoy…</span></button></div>`;
+  const ab = !!S.efAb, it = l[0];
+  return `<div class="ef-dia no-print"><button class="ef-dia-h" data-a="ef-abrir" aria-expanded="${ab}">${svg("efemerides")}${ab
+      ? `<span class="ef-dia-x"><b>Tal día como hoy</b> · ${esc(fmtDay(f))}</span>`
+      : `<span class="ef-dia-x">${it.a?`<b>${it.a}</b> · `:""}${esc(it.t)}</span>${l.length>1?`<span class="ef-dia-n">y ${l.length-1} más</span>`:""}`}</button>
+    ${ab ? `<div class="ef-dia-c">${l.map(x=>`<article>${x.a?`<div class="ef-y"><b>${x.a}</b><span class="muted small">${esc(haceAnios(x.a,f))}</span></div>`:""}<h3 class="ef-t">${esc(x.t)}</h3>${parrafos(x.x)}</article>`).join("")}
+      ${S.vista ? "" : `<button class="link" data-a="ef-ir" data-f="${f}">Ver otros días</button>`}</div>` : ""}</div>`;
 }
-function tarjetaEfemHTML(){
-  const on = efCardOn();
-  return `<div class="ef-aviso"><div><strong>«Tal día como hoy» ${rolActual()==="cocina"?"al entrar":"en Semana"}</strong><div class="muted small">Una línea con la efeméride del día, ${rolActual()==="cocina"?"arriba del Parte del día":"debajo de la semana"}, en este dispositivo.</div></div>
-    <button class="ef-sw" role="switch" aria-checked="${on}" data-a="ef-card" aria-label="Mostrar «Tal día como hoy» en Semana"><span></span></button></div>`;
+function interruptorEfem(){
+  const on = efDiaOn();
+  return `<button class="cu-sw" role="switch" aria-checked="${on}" data-a="ef-dia-on"><span>Efeméride al abrir<small>${on ? "Se ve al entrar, en este dispositivo" : "No se ve en este dispositivo"}</small></span><span class="sw"></span></button>`;
 }
 function efemeridesView(){
   const f = S.efFecha || today(), md = mdDe(f), q = String(S.efQ||"").trim(), abiertas = S.efAbiertas || new Set();
@@ -2390,7 +2409,7 @@ function efemeridesView(){
       <h2>${esc(fmtLong(f))}<small class="ef-sub">${esHoy?"Hoy":""}${esHoy&&l?" · ":""}${l ? (l.length===1?"1 efeméride":l.length+" efemérides") : ""}</small></h2>
       <button class="arrow" data-a="ef-dia" data-v="1" aria-label="Día siguiente">›</button></div>
     <div class="row ef-fecha"><label for="ef_fecha">Ir a una fecha</label><input class="input" type="date" id="ef_fecha" value="${esc(f)}">${!esHoy?`<button class="link" data-a="ef-ir" data-f="${today()}">Volver a hoy</button>`:""}</div>
-    ${lista}${tarjetaEfemHTML()}${busca}`;
+    ${lista}${busca}`;
 }
 /* --- Comensales extra (solo administradores) --- */
 function extrasView(){
@@ -2553,14 +2572,12 @@ function adscritosView(){
 /* ---------- Novedades: se enseñan una vez a cada usuario tras actualizar ---------- */
 /* Lista de novedades por versión. A cada usuario se le enseñan las que no ha visto y le afectan. */
 const NOVEDADES = [
-  {id:"2026.11.09", de: rol => (rol==="residente" || rol==="admin") ? [["Efemérides", [ "Cada día, en "+"<b>Semana</b>"+", debajo de los días, verás la efeméride de hoy.", "En "+"<b>Más → Efemérides</b>"+" puedes leerlas enteras, pasar de un día a otro y buscar en todas.", "En el "+"<b>Calendario</b>"+", cada día indica cuántas efemérides tiene." ]]] : []},
+  {id:"2026.11.09", de: rol => (rol==="residente" || rol==="admin") ? [["Efemérides", [ "En "+"<b>Más → Efemérides</b>"+" puedes leerlas enteras, pasar de un día a otro y buscar en todas.", "En el "+"<b>Calendario</b>"+", cada día indica cuántas efemérides tiene." ]]] : []},
   {id:"2026.11.18c", de: rol => {
     const b = s => "<b>"+s+"</b>", l = [];
     if (rol==="cocina") l.push(["Mensajes: lo nuevo, arriba", [ "En "+b("Mensajes")+" el último mensaje sale el primero, y se escribe en el recuadro de arriba." ]],
-      ["Avisos para el parte, aparte", [ "Los avisos para un día ya no van en Mensajes: están en "+b("Parte del día")+". Cuando llega uno nuevo, sale un número en Parte del día y un recuadro para ir a ese parte." ]],
-      ["Tal día como hoy", [ "Si queréis, arriba del Parte del día podéis ver la efeméride de la Obra de cada día. Se activa en el "+b("círculo de arriba a la derecha → «Efemérides de la Obra»")+"." ]]);
-    if (rol==="admin") l.push(["Mensajes con la administración", [ "Lo más nuevo sale arriba, y se escribe en el recuadro de arriba.", "Los avisos para el parte ya no se mezclan con el chat: están solo en "+b("Parte del día")+". A la administración le sale un número en su Parte del día." ]],
-      ["Efemérides para la administración", [ "La administración puede elegir ver «Tal día como hoy» arriba de su Parte del día. Se lo pregunta la aplicación una vez." ]]);
+      ["Avisos para el parte, aparte", [ "Los avisos para un día ya no van en Mensajes: están en "+b("Parte del día")+". Cuando llega uno nuevo, sale un número en Parte del día y un recuadro para ir a ese parte." ]]);
+    if (rol==="admin") l.push(["Mensajes con la administración", [ "Lo más nuevo sale arriba, y se escribe en el recuadro de arriba.", "Los avisos para el parte ya no se mezclan con el chat: están solo en "+b("Parte del día")+". A la administración le sale un número en su Parte del día." ]]);
     return l; }},
   {id:"2026.11.28", de: rol => {
     const b = s => "<b>"+s+"</b>", me = resById(S.session && S.session.uid), com = rol==="residente" || (rol==="admin" && me && esComensal(me));
@@ -2577,7 +2594,8 @@ const NOVEDADES = [
     if (rol==="admin") l.push(["Usuarios y Ajustes", [ b("Usuarios")+" tiene buscador y filtros; toca a una persona para editarla. "+b("Ajustes")+" está ordenado por apartados." ]]);
     if (rol!=="adscritos") l.push(["Sin notificaciones al móvil", [ "La aplicación ya no envía notificaciones. Los avisos y los mensajes se ven al entrar." ]]);
     l.push(["También sin conexión", [ "La aplicación se abre aunque no haya cobertura, con lo último que se guardó en el dispositivo." ]]);
-    return l; }}
+    return l; }},
+  {id:"2026.12.29b", de: rol => ["residente","admin","cocina"].includes(rol) ? [["La efeméride del día, al abrir", [ "La primera línea al entrar es la efeméride de hoy. "+"<b>Tócala</b>"+" y se despliega el texto entero.", "Si prefieres no verla: círculo de arriba a la derecha → "+"<b>«Efeméride al abrir»</b>"+"." ]]] : []}
 ];
 const NOV_ID = NOVEDADES[NOVEDADES.length-1].id;
 function novedadesDe(rol, desde){ return NOVEDADES.filter(n=>!desde || n.id > desde).reverse().flatMap(n=>n.de(rol)); }
@@ -2595,7 +2613,7 @@ function guiaDe(rol){
     ["Juego del día", [ "En "+b("Más → Juego del día")+". Un reto corto al día, el mismo para todos. Cada lunes cambia de juego: "+b("Palabra del día, Código secreto o Reinas")+".", "Arriba se explica cómo se juega el de esa semana.", "Puntos de 6 a 1 según los intentos, y 0 si no lo consigues. El "+b("ranking es semanal")+": empieza de nuevo cada lunes." ]],
     ["Mis datos", [ "En "+b("Más → Mis datos")+": tu fecha de nacimiento y lo que te gusta, para tu cumpleaños." ]]
   ];
-  const CIRC = ["Tu círculo", [ "En el círculo con tus iniciales puedes "+b("cambiar la contraseña")+" y "+b("salir")+". También te explica cómo "+b("instalarla en el móvil")+".", "Sin conexión, la aplicación se abre con lo último guardado.", "Cuando haya una versión nueva saldrá arriba «Hay una versión nueva»: pulsa "+b("Actualizar ahora")+"." ]];
+  const CIRC = ["Tu círculo", [ "En el círculo con tus iniciales puedes "+b("cambiar la contraseña")+" y "+b("salir")+". También te explica cómo "+b("instalarla en el móvil")+" y te deja quitar o poner la "+b("efeméride al abrir")+".", "Sin conexión, la aplicación se abre con lo último guardado.", "Cuando haya una versión nueva saldrá arriba «Hay una versión nueva»: pulsa "+b("Actualizar ahora")+"." ]];
   const ADM = [
     ["Parte del día", [ "Arriba, los números: comida, cena, desayuno y para llevar. Debajo, regímenes, turnos y el "+b("detalle por persona")+" con nombres.", b("Toca a una persona")+" para corregir lo que tiene marcado, aunque el parte esté cerrado. Si lo está, se avisa a la administración con una nota automática (con iniciales).", "El "+b("PDF")+" y la "+b("impresión")+" salen siempre sin nombres, como los ve la administración." ]],
     ["Comensales extra y adscritos", [ "En "+b("Extras")+" sumas invitados con + y − en cada comida, bolsas con su hora y una nota (para la administración, los residentes o todos).", "Arriba aparecen las "+b("propuestas del jefe de adscritos")+": no cuentan en el parte hasta que pulsas "+b("Aprobar")+"." ]],
@@ -2626,7 +2644,7 @@ function guiaDe(rol){
     ["Quién come en 2.º turno", [ "Los martes con adscritos, verás qué residentes comen en 2.º turno ese día." ]]
   ];
   if (rol==="admin") return {intro:"Guía del administrador.", secciones: ADM.concat([["Si también comes aquí", ["Tienes además las secciones de residente: Semana, Plantilla fija, Quién come, Juego del día y Mis datos. Funcionan igual que para cualquier residente."]], CIRC])};
-  if (rol==="cocina") return {intro:"Guía de la administración.", secciones: ADMON.concat([["Tu círculo", ["En el círculo de arriba podéis cambiar la contraseña y salir."]]])};
+  if (rol==="cocina") return {intro:"Guía de la administración.", secciones: ADMON.concat([["Tu círculo", ["En el círculo de arriba podéis cambiar la contraseña, quitar o poner la efeméride al abrir y salir."]]])};
   if (rol==="adscritos") return {intro:"Guía del jefe de adscritos.", secciones: ADS.concat([CIRC])};
   return {intro:"Guía del residente.", secciones: RES.concat([CIRC])};
 }
@@ -2643,10 +2661,6 @@ function modalHTML(){
         ${S.drafts.wlDel===id ? `<div class="row"><button class="btn danger" data-a="wl-del" data-id="${id}">Sí, borrar</button><button class="btn ghost" data-a="wl-del-no">No</button></div>` : `<button class="link" style="color:var(--danger)" data-a="wl-del-ask" data-id="${id}">Borrar</button>`}</div>`).join("") : `<p class="muted">No tiene partidas esta semana.</p>`);
   }
   if (m.tipo==="instalar"){ tit = "Instalar en este móvil"; cuerpo = instalarHTML(); }
-  if (m.tipo==="efPreg"){ tit = "Tal día como hoy";
-    cuerpo = `<p style="margin-top:0">Los residentes y los administradores ven cada día, al entrar, una efeméride de la Obra: lo que pasó tal día como hoy.</p><p>¿Queréis verla también vosotras, arriba del Parte del día?</p>
-      <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" data-a="ef-preg" data-v="si">Sí, mostrarla</button><button class="btn ghost" data-a="ef-preg" data-v="no">No, gracias</button></div>
-      <p class="muted small" style="margin-bottom:0">Podéis cambiarlo cuando queráis tocando el círculo de arriba a la derecha → «Efemérides de la Obra».</p>`; }
   if (m.tipo==="nov"){
     tit = "Novedades de la aplicación";
     cuerpo = `<p class="muted" style="margin-top:0">${m.desde ? "Esto es lo nuevo para ti desde la última vez." : "Novedades recientes que te afectan."}</p>` + novedadesDe(m.rol, m.desde).map(([h, l])=>`<div class="guia-s"><h3 style="margin:14px 0 6px;color:var(--primary)">${esc(h)}</h3><ul class="guia-l">${l.map(x=>`<li>${x}</li>`).join("")}</ul></div>`).join("")
@@ -2851,6 +2865,7 @@ function ajustesView(){
     </div>`;
   const expuestos = Object.values(S.pub).filter(p=>("nombre" in p) || ("usuario" in p)).length;
   const SEC = [["horas","reloj","Hora límite", horasTxt(), ()=>horas], ["especiales","calendario","Días especiales", exs.length ? exs.map(([f,h])=>corta3(f)+", "+h).slice(0,3).join(" · ") : "Ninguno programado", ()=>especiales],
+    ["efem","efemerides","Efeméride al abrir", efDiaOn() ? "Se ve al entrar, en este dispositivo" : "No se ve en este dispositivo", ()=>`<p class="muted" style="margin-top:0">La ven todos al abrir la aplicación, arriba del todo. Cada persona puede quitarla en su dispositivo; esto es solo para el tuyo.</p><div class="cuenta" style="margin:0">${interruptorEfem()}</div><p class="muted small">Los demás tienen este mismo botón en el círculo de sus iniciales.</p>`],
     ["privacidad","escudo","Privacidad de nombres", expuestos ? "Hay nombres por proteger" : "Correcto: la administración solo ve iniciales", proteccionHTML],
     ["historial","papelera","Historial", (S.config||{}).limpiezaAuto ? "Se borra solo cada trimestre" : "Borrado automático desactivado", historialHTML],
     ["principal","usuarios","Administrador principal", (resById(principalHoy())||{}).nombre || "Sin asignar", ()=>deleg]];
@@ -2883,7 +2898,7 @@ function viewApp(uReal){
   if (S.irTab && !S.vista && t.find(x=>x[0]===S.irTab)){ S.tab = S.irTab; if (S.irTab==="notas"){ S.msgUlt = "notas"; marcarLeidos(rol, m=>!m.fecha); } S.irTab = null; }
   if (!t.find(x=>x[0]===S.tab)) S.tab = rol==="adscritos" ? "adscritos" : esComensal(u) ? "semana" : (t.find(x=>x[0]==="parte")||t[0])[0];
   let main;
-  if (S.tab==="semana"||S.tab==="plantilla") main = vistaComensal(u) + (S.tab==="semana" && S.weekOffset===0 ? tarjetaEfem() : "");
+  if (S.tab==="semana"||S.tab==="plantilla") main = (S.tab==="semana" ? tarjetaEfem() : "") + vistaComensal(u);
   else if (S.tab==="parte") main = ((rol==="admin" && !esComensal(u)) || rol==="cocina" ? tarjetaEfem() : "") + parteView();
   else if (S.tab==="efemerides") main = efemeridesView();
   else if (S.tab==="wordle") main = wordleView(u);
@@ -2918,13 +2933,12 @@ function viewApp(uReal){
   const cab = S.vista
     ? `<div class="status prov no-print" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>Estás viendo lo que ve la administración. Solo lectura.</span><button class="btn" data-a="vista-salir">Volver a mi vista</button></div><div class="top"><div class="brand"><span class="marca">Libro de comidas · Mizar</span><h1>${esc(titulo)}</h1></div><button class="avatar" data-a="cuenta" aria-expanded="${!!S.cuenta}" aria-label="Menú del perfil de la administración">A</button></div>
       ${S.cuenta ? `<div class="cuenta cuenta-vista no-print"><div class="yo">Administración<small>Administración · así lo ven ellas (solo lectura)</small></div>
-        ${["Cómo se usa","Efemérides de la Obra","Novedades","Cambiar contraseña"].map(x=>`<button disabled>${x}</button>`).join("")}<button class="salir" disabled>Salir</button>
+        ${["Cómo se usa","Efemérides de la Obra","Efeméride al abrir","Novedades","Cambiar contraseña"].map(x=>`<button disabled>${x}</button>`).join("")}<button class="salir" disabled>Salir</button>
         <p class="muted small" style="margin:8px 10px 0">Versión ${VERSION}</p></div>` : ""}`
     : cabecera(rol==="cocina" ? "Administración" : (uReal.nombre||""), rol==="admin", ROLES[rol], titulo) + panelPw();
   if (!S.vista && !S.modal && !S.novVisto){ S.novVisto = true; let visto = ""; try { visto = localStorage.getItem("mizar.novedades")||""; } catch(e){}
     if (visto!==NOV_ID && novedadesDe(rol, visto).length){ S.modal = {tipo:"nov", rol, desde:visto}; }
     try { localStorage.setItem("mizar.novedades", NOV_ID); } catch(e){} }
-  if (rol==="cocina" && !S.vista && !S.modal && !S.efPregHecha){ S.efPregHecha = true; let v = null; try { v = localStorage.getItem("mizar.efCard"); } catch(e){} if (v===null) S.modal = {tipo:"efPreg"}; }
   const segMsg = rol==="admin" && !S.vista && (S.tab==="notas" || S.tab==="consultas") ? (()=>{ const nA = unread("admin"), nR = consultasSinLeer("admin");
     return `<div class="msg-seg no-print" role="tablist"><button data-a="tab" data-v="notas" aria-current="${S.tab==="notas"}">Administración${nA?`<span class="badge">${nA}</span>`:""}<small>con la administración</small></button><button data-a="tab" data-v="consultas" aria-current="${S.tab==="consultas"}">Residentes${nR?`<span class="badge">${nR}</span>`:""}<small>mensajes de residentes</small></button></div>`; })() : "";
   return modalHTML() + cab + segMsg + (S.vista || !inicio ? "" : avisoDatos(u)) + (inicio ? bannerParte + banner + bannerAv : "") + main + (t.length>1 ? navegacion(t, rol, esComensal(u)) : "");
@@ -3114,7 +3128,7 @@ document.addEventListener("click", e => {
 
 async function act(a, b){
   const v = b.dataset.v;
-  if (S.vista && !["tab","menu","parteday","cal-mes","cal-dia","modal-cerrar","pdf","print","vista-salir","logout","reload","cuenta","mes","mes-pdf","mes-csv","mes-mail","plegar","nota-sel","ir-nota","g-val"].includes(a)){ toast("Vista de la administración: solo lectura."); return; }
+  if (S.vista && !["ef-abrir","tab","menu","parteday","cal-mes","cal-dia","modal-cerrar","pdf","print","vista-salir","logout","reload","cuenta","mes","mes-pdf","mes-csv","mes-mail","plegar","nota-sel","ir-nota","g-val"].includes(a)){ toast("Vista de la administración: solo lectura."); return; }
   switch(a){
     case "setup": {
       const nombre=String(draft("su_nombre","Nacho")).trim(), usuario=normU(draft("su_usuario","nacho")), pw=String(draft("su_pin")), h=draft("su_hora","09:30");
@@ -3382,7 +3396,6 @@ async function act(a, b){
     case "parte-ir": S.parteFecha = b.dataset.f; S.tab = "parte"; S.menu = false; window.scrollTo(0,0); break;
     case "ap-leidos": marcarLeidos("cocina", m=>!!m.fecha); break;
     case "ef-ajustes": S.cuenta = false; S.menu = false; S.modal = null; S.tab = "efemerides"; S.efFecha = today(); S.efQ = ""; window.scrollTo(0,0); break;
-    case "ef-preg": { try { localStorage.setItem("mizar.efCard", v==="si" ? "1" : "0"); } catch(e){} S.modal = null; toast(v==="si" ? "Hecho. La veréis arriba del Parte del día." : "De acuerdo. Podéis activarla cuando queráis en el círculo de arriba a la derecha."); break; }
     case "nov": S.cuenta = false; S.modal = {tipo:"nov", rol: rolDe(resById(S.session.uid)), desde:""}; break;
     case "instalar-ver": S.cuenta = false; S.modal = {tipo:"instalar"}; break;
     case "instalar": { const p = instalador; instalador = null; S.modal = null; render(); if (p){ p.prompt(); } return; }
@@ -3466,8 +3479,8 @@ async function act(a, b){
       toast(v==="auto" ? "Juego automático para esa semana." : JUEGOS[v].nombre+" para esa semana."); break;
     }
     case "cal-mes": S.calMes = v; break;
-    case "ef-card": { const on = !efCardOn(); try { localStorage.setItem("mizar.efCard", on ? "1" : "0"); } catch(e){}
-      toast(on ? "«Tal día como hoy» volverá a salir en Semana." : "Quitado de Semana. Puedes volver a ponerlo en Más → Efemérides."); break; }
+    case "ef-dia-on": { const on = !efDiaOn(); poneLS("mizar.efDia", on ? null : "0"); S.efAb = false; break; }
+    case "ef-abrir": S.efAb = !S.efAb; break;
     case "ef-ir": if (b.dataset.i!=null){ (S.efAbiertas = S.efAbiertas || new Set()).add(mdDe(b.dataset.f)+"|"+b.dataset.i); }
       S.efFecha = b.dataset.f; S.efQ = ""; delete S.drafts.ef_q; S.tab = "efemerides"; S.modal = null; S.menu = false; window.scrollTo(0,0); break;
     case "ef-dia": S.efFecha = addDays(S.efFecha || today(), Number(v)); window.scrollTo(0,0); break;

@@ -26,7 +26,7 @@ def abrir(p, uid, hora="2026-12-29T09:05:00+01:00", ancho=390, alto=844, oscuro=
     g.on("pageerror", lambda e: FALLOS.append(f"{uid}: {e}"))
     g.on("console", lambda m: FALLOS.append(f"{uid} consola: {m.text}") if m.type=="error" and "ERR_FAILED" not in m.text and "Failed to load resource" not in m.text else None)
     g.clock.set_fixed_time(hora); g.route("**/*", atender)
-    ls = {"mizar.efCard": "0" if uid=="coc" else "1"}
+    ls = {"mizar.efCard": "0"}  # como quien la había quitado antes del 29 dic
     if not novedades: ls["mizar.novedades"] = "9999"
     g.add_init_script("window.__SEED=%s;window.__UID=%s;try{%s}catch(e){}%s" % (json.dumps(db or seed()), json.dumps(uid), "".join(f"localStorage.setItem({json.dumps(k)},{json.dumps(v)});" for k,v in ls.items()), antes))
     g.goto(WEB); g.wait_for_timeout(700)

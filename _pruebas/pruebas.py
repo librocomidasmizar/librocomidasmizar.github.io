@@ -105,6 +105,16 @@ with sync_playwright() as p:
     b, g = abrir(p, "u5", ANTES); toca(g, a="tab", v="wordle"); g.wait_for_timeout(700); vale("se carga al entrar", g.locator(".rn-g,.wl-board,.cd-board").count()==1)
     toca(g, a="wl-sem", v="-7"); g.wait_for_timeout(500); vale("y el ranking de la semana anterior, al pedirlo", g.locator("#app table tr").count()>5); b.close()
 
+    print("Efeméride al abrir")
+    for u, quien in (("u5","residentes"),("u0","administradores"),("coc","la administración")):
+        b, g = abrir(p, u, ANTES); y = g.evaluate("(document.querySelector('.ef-dia')||{getBoundingClientRect:()=>({top:9999})}).getBoundingClientRect().top")
+        vale(f"la ven {quien} al entrar, sin bajar", y<250, y); vale("  sin × para quitarla ahí", "×" not in g.inner_text(".ef-dia"))
+        g.click(".ef-dia-h"); g.wait_for_timeout(200); t = g.inner_text(".ef-dia"); vale("  al tocarla sale el texto entero, de todas", "FINAL del texto" in t and "Otra de ejemplo" in t)
+        g.click(".ef-dia-h"); g.wait_for_timeout(200); vale("  y al volver a tocar se pliega", "FINAL del texto" not in g.inner_text(".ef-dia"))
+        toca(g, a="cuenta"); g.click('[data-a="ef-dia-on"]'); g.wait_for_timeout(200); q = g.locator(".ef-dia").count(); g.click('[data-a="ef-dia-on"]'); g.wait_for_timeout(200)
+        vale("  se quita y se pone desde el círculo", q==0 and g.locator(".ef-dia").count()==1); b.close()
+    b, g = abrir(p, "u0", ANTES); toca(g, a="tab", v="ajustes"); toca(g, a="aj-sec", v="efem"); g.click('[data-a="ef-dia-on"]'); toca(g, a="tab", v="semana"); vale("también desde Ajustes", g.locator(".ef-dia").count()==0); b.close()
+
     print("Sin conexión")
     red = "window.__SINRED=true;Object.defineProperty(navigator,'onLine',{get:()=>!window.__SINRED});localStorage.setItem('mizar.cachePid','u5');localStorage.setItem('mizar.sesion',JSON.stringify({u:'auth_u5',pid:'u5',rol:'residente'}));"
     b, g = abrir(p, "u5", ANTES, db=db, antes=red); vale("abre con lo último guardado y lo avisa", "Sin conexión" in g.inner_text("#app") and g.locator(".hoyc").count()==1, g.inner_text("#app")[:200])
@@ -119,7 +129,7 @@ with sync_playwright() as p:
         for t in ts:
             toca(g, a="tab", v=t); g.wait_for_timeout(250)
             if g.evaluate("document.documentElement.scrollWidth>window.innerWidth+1"): vale(f"{u}/{t} cabe a lo ancho", False)
-        for s in (["horas","especiales","privacidad","historial","principal"] if u=="u0" else []): toca(g, a="tab", v="ajustes"); toca(g, a="aj-sec", v=s)
+        for s in (["horas","especiales","efem","privacidad","historial","principal"] if u=="u0" else []): toca(g, a="tab", v="ajustes"); toca(g, a="aj-sec", v=s)
         toca(g, a="guia"); toca(g, a="modal-cerrar"); toca(g, a="nov"); toca(g, a="modal-cerrar"); toca(g, a="instalar-ver"); b.close()
     vale("ningún error en la consola", not FALLOS, FALLOS[:4])
 print("\nTODO BIEN: se puede publicar." if not mal else f"\nNO PUBLICAR. Fallan {len(mal)}: "+"; ".join(mal)); sys.exit(bool(mal))

@@ -49,6 +49,6 @@ def seed():
     db["eventos/e1"]={"titulo":"Cena de Nochevieja","fecha":"2026-12-31","tipo":"evento","estado":"aprobado","autor":"u0","ts":1}
     db["consultas/c1"]={"autor":"u5","ts":ms-3000000,"ultimoTs":ms-3000000,"asunto":"Cena","mensajes":[{"de":"residente","quien":"u5","texto":"¿Puedo traer un invitado a cenar mañana?","ts":ms-3000000}],"leidoResidente":True,"leidoPor":{}}
     db["efemerides/_indice"]={"n":{"12-29":2},"total":2}
-    db["efemerides/12-29"]={"items":[{"a":1966,"t":"Efeméride de ejemplo","x":"Texto de ejemplo."},{"a":1980,"t":"Otra de ejemplo","x":"Texto."}]}
+    db["efemerides/12-29"]={"items":[{"a":1966,"t":"Efeméride de ejemplo con un título bastante largo para ver cómo parte","x":"Primer párrafo del texto de ejemplo. "+"Relleno para que sea largo. "*20+"\nSegundo párrafo, con el FINAL del texto."},{"a":1980,"t":"Otra de ejemplo","x":"Texto."}]}
     return db
 if __name__=="__main__": print(json.dumps(seed(),ensure_ascii=False)[:300])
