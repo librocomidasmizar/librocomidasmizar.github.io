@@ -383,19 +383,20 @@ details.plegable[open] summary{margin-bottom:10px}
 .ef-sw[aria-checked="true"] span{left:24px}
 .ef-busca{flex-wrap:nowrap;margin-bottom:14px}
 .ef-busca .input{flex:1;min-width:0}
-/* La efeméride del día: una línea al abrir; al tocarla se despliega el texto entero */
-.ef-dia{background:var(--accent-soft);border-radius:12px;margin:0 0 10px}
-.ef-dia-h{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;text-align:left;background:none;border:0;border-radius:12px;padding:8px 12px;color:var(--ink);font-size:15px;line-height:1.3}
+/* Efemérides del día: un recuadro por cada una; al tocarlo se despliega o se pliega su texto */
+.ef-dias{display:grid;gap:6px;margin:0 0 10px}
+.ef-dia{background:var(--accent-soft);border-radius:12px;min-width:0;scroll-margin-top:12px}
+.ef-dia-h{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;text-align:left;background:none;border:0;border-radius:12px;padding:7px 12px;color:var(--ink);font-size:15px;line-height:1.3}
 .ef-dia-h > svg{width:20px;height:20px;flex:none;color:var(--accent-t)}
 .ef-dia-x{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.ef-dia-n{flex:none;font-size:13px;font-weight:700;color:var(--accent-t)}
+.ef-dia-h[aria-expanded="true"] .ef-dia-x{-webkit-line-clamp:unset;font-family:var(--head);font-weight:600;font-size:17px;line-height:1.25}
 .ef-dia-h::after{content:"";width:8px;height:8px;margin:-4px 3px 0 0;border:solid var(--accent-t);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none}
 .ef-dia-h[aria-expanded="true"]::after{transform:rotate(225deg);margin-top:4px}
 .ef-dia-h:disabled{cursor:default} .ef-dia-h:disabled::after{display:none}
-.ef-dia-c{padding:0 14px 12px}
-.ef-dia-c article + article{border-top:1px solid color-mix(in srgb, var(--accent) 35%, transparent);margin-top:10px;padding-top:4px}
-.ef-dia-c .ef-y b{color:var(--ink)}
-.ef-dia-c .ef-t{margin:4px 0 6px}
+.ef-dia-c{padding:0 14px 10px}
+.ef-dia-c .ef-p:first-of-type{margin-top:2px}
+.ef-dia-p{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ef-otras{justify-self:start;padding:4px 2px;font-size:15px}
 .cuenta button.cu-sw{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .cu-sw small{display:block;font-weight:400;color:var(--muted);font-size:13.5px;line-height:1.3}
 .sw{flex:none;width:46px;height:28px;border-radius:999px;background:var(--line);position:relative}
@@ -590,7 +591,7 @@ const FB_CONFIG = {
   appId: "1:574865497497:web:ec6708809617672cd50708"
 };
 const DOMINIO = "libro-comidas-mizar.app";
-const VERSION = "2026.12.29-2"; // al cambiarla, cambiar también version.json (las pruebas lo comprueban)
+const VERSION = "2026.12.29-3"; // al cambiarla, cambiar también version.json (las pruebas lo comprueban)
 
 const fbApp = initializeApp(FB_CONFIG);
 const auth = getAuth(fbApp);
@@ -2373,12 +2374,14 @@ function tarjetaEfem(){
   if (l ? !l.length : S.efIdx && !efCuenta(md)) return "";
   /* Mientras carga se reserva el hueco, para que la pantalla no salte */
   if (!l) return `<div class="ef-dia no-print"><button class="ef-dia-h" disabled>${svg("efemerides")}<span class="ef-dia-x muted">Tal día como hoy…</span></button></div>`;
-  const ab = !!S.efAb, it = l[0];
-  return `<div class="ef-dia no-print"><button class="ef-dia-h" data-a="ef-abrir" aria-expanded="${ab}">${svg("efemerides")}${ab
-      ? `<span class="ef-dia-x"><b>Tal día como hoy</b> · ${esc(fmtDay(f))}</span>`
-      : `<span class="ef-dia-x">${it.a?`<b>${it.a}</b> · `:""}${esc(it.t)}</span>${l.length>1?`<span class="ef-dia-n">y ${l.length-1} más</span>`:""}`}</button>
-    ${ab ? `<div class="ef-dia-c">${l.map(x=>`<article>${x.a?`<div class="ef-y"><b>${x.a}</b><span class="muted small">${esc(haceAnios(x.a,f))}</span></div>`:""}<h3 class="ef-t">${esc(x.t)}</h3>${parrafos(x.x)}</article>`).join("")}
-      ${S.vista ? "" : `<button class="link" data-a="ef-ir" data-f="${f}">Ver otros días</button>`}</div>` : ""}</div>`;
+  /* Hasta tres a la vista; si hay más, se piden con un toque (así la semana y el parte no quedan lejos) */
+  if (!S.efAb || S.efAb.f!==f) S.efAb = {f, ab:new Set(), todas:false};
+  const vis = S.efAb.todas || l.length<=4 ? l : l.slice(0,3);
+  return `<div class="ef-dias no-print" role="group" aria-label="Tal día como hoy">${vis.map((x,i)=>{ const ab = S.efAb.ab.has(i);
+    return `<div class="ef-dia" id="efd-${i}"><button class="ef-dia-h" data-a="ef-abrir" data-v="${i}" aria-expanded="${ab}">${svg("efemerides")}<span class="ef-dia-x">${x.a?`<b>${x.a}</b> · `:""}${esc(x.t)}</span></button>
+      ${ab ? `<div class="ef-dia-c">${x.a?`<p class="muted small" style="margin:0 0 6px">${esc(haceAnios(x.a,f))}</p>`:""}${parrafos(x.x)}
+        <div class="ef-dia-p"><button class="link" data-a="ef-abrir" data-v="${i}" data-id="abajo">Plegar</button>${S.vista ? "" : `<button class="link" data-a="ef-ir" data-f="${f}">Ver otros días</button>`}</div></div>` : ""}</div>`; }).join("")}
+    ${vis.length<l.length ? `<button class="link ef-otras" data-a="ef-todas">Ver ${l.length-vis.length} efemérides más de hoy</button>` : ""}</div>`;
 }
 function interruptorEfem(){
   const on = efDiaOn();
@@ -2595,10 +2598,12 @@ const NOVEDADES = [
     if (rol!=="adscritos") l.push(["Sin notificaciones al móvil", [ "La aplicación ya no envía notificaciones. Los avisos y los mensajes se ven al entrar." ]]);
     l.push(["También sin conexión", [ "La aplicación se abre aunque no haya cobertura, con lo último que se guardó en el dispositivo." ]]);
     return l; }},
-  {id:"2026.12.29b", de: rol => ["residente","admin","cocina"].includes(rol) ? [["La efeméride del día, al abrir", [ "La primera línea al entrar es la efeméride de hoy. "+"<b>Tócala</b>"+" y se despliega el texto entero.", "Si prefieres no verla: círculo de arriba a la derecha → "+"<b>«Efeméride al abrir»</b>"+"." ]]] : []}
+  {id:"2026.12.29c", de: rol => ["residente","admin","cocina"].includes(rol) ? [["Las efemérides del día, al abrir", [ "Salen arriba, nada más entrar: un recuadro por cada una, con el año y el título. "+"<b>Tócalo</b>"+" para leer el texto entero y vuelve a tocarlo para plegarlo.", "Si prefieres no verlas: círculo de arriba a la derecha → "+"<b>«Efeméride al abrir»</b>"+"." ]]] : []}
 ];
 const NOV_ID = NOVEDADES[NOVEDADES.length-1].id;
-function novedadesDe(rol, desde){ return NOVEDADES.filter(n=>!desde || n.id > desde).reverse().flatMap(n=>n.de(rol)); }
+/* «desde»: lo último que vio esa persona. Las del día más reciente salen siempre todas juntas, aunque ese día haya habido varias actualizaciones */
+const NOV_DIA = NOV_ID.slice(0,10);
+function novedadesDe(rol, desde){ return NOVEDADES.filter(n=>!desde || n.id > desde || n.id.startsWith(NOV_DIA)).reverse().flatMap(n=>n.de(rol)); }
 function guiaDe(rol){
   const b = s => "<b>"+s+"</b>";
   const RES = [
@@ -2663,7 +2668,7 @@ function modalHTML(){
   if (m.tipo==="instalar"){ tit = "Instalar en este móvil"; cuerpo = instalarHTML(); }
   if (m.tipo==="nov"){
     tit = "Novedades de la aplicación";
-    cuerpo = `<p class="muted" style="margin-top:0">${m.desde ? "Esto es lo nuevo para ti desde la última vez." : "Novedades recientes que te afectan."}</p>` + novedadesDe(m.rol, m.desde).map(([h, l])=>`<div class="guia-s"><h3 style="margin:14px 0 6px;color:var(--primary)">${esc(h)}</h3><ul class="guia-l">${l.map(x=>`<li>${x}</li>`).join("")}</ul></div>`).join("")
+    cuerpo = `<p class="muted" style="margin-top:0">${m.desde ? "Todo lo nuevo de la actualización del "+esc(fmtDay(NOV_DIA.replace(/\./g,"-")))+(m.desde < NOV_DIA && NOVEDADES.some(n=>n.id>m.desde && !n.id.startsWith(NOV_DIA)) ? " y de las anteriores que no habías visto" : "")+"." : "Novedades recientes que te afectan."}</p>` + novedadesDe(m.rol, m.desde).map(([h, l])=>`<div class="guia-s"><h3 style="margin:14px 0 6px;color:var(--primary)">${esc(h)}</h3><ul class="guia-l">${l.map(x=>`<li>${x}</li>`).join("")}</ul></div>`).join("")
       + `<div class="row" style="margin-top:6px"><button class="btn" data-a="modal-cerrar">Entendido</button></div><p class="muted small" style="margin:12px 0 0">Puedes volver a verlo en el círculo de tus iniciales → «Novedades».</p>`;
   }
   if (m.tipo==="guia"){
@@ -2937,7 +2942,7 @@ function viewApp(uReal){
         <p class="muted small" style="margin:8px 10px 0">Versión ${VERSION}</p></div>` : ""}`
     : cabecera(rol==="cocina" ? "Administración" : (uReal.nombre||""), rol==="admin", ROLES[rol], titulo) + panelPw();
   if (!S.vista && !S.modal && !S.novVisto){ S.novVisto = true; let visto = ""; try { visto = localStorage.getItem("mizar.novedades")||""; } catch(e){}
-    if (visto!==NOV_ID && novedadesDe(rol, visto).length){ S.modal = {tipo:"nov", rol, desde:visto}; }
+    if (visto < NOV_ID && novedadesDe(rol, visto).length){ S.modal = {tipo:"nov", rol, desde:visto}; }
     try { localStorage.setItem("mizar.novedades", NOV_ID); } catch(e){} }
   const segMsg = rol==="admin" && !S.vista && (S.tab==="notas" || S.tab==="consultas") ? (()=>{ const nA = unread("admin"), nR = consultasSinLeer("admin");
     return `<div class="msg-seg no-print" role="tablist"><button data-a="tab" data-v="notas" aria-current="${S.tab==="notas"}">Administración${nA?`<span class="badge">${nA}</span>`:""}<small>con la administración</small></button><button data-a="tab" data-v="consultas" aria-current="${S.tab==="consultas"}">Residentes${nR?`<span class="badge">${nR}</span>`:""}<small>mensajes de residentes</small></button></div>`; })() : "";
@@ -3128,7 +3133,7 @@ document.addEventListener("click", e => {
 
 async function act(a, b){
   const v = b.dataset.v;
-  if (S.vista && !["ef-abrir","tab","menu","parteday","cal-mes","cal-dia","modal-cerrar","pdf","print","vista-salir","logout","reload","cuenta","mes","mes-pdf","mes-csv","mes-mail","plegar","nota-sel","ir-nota","g-val"].includes(a)){ toast("Vista de la administración: solo lectura."); return; }
+  if (S.vista && !["ef-abrir","ef-todas","tab","menu","parteday","cal-mes","cal-dia","modal-cerrar","pdf","print","vista-salir","logout","reload","cuenta","mes","mes-pdf","mes-csv","mes-mail","plegar","nota-sel","ir-nota","g-val"].includes(a)){ toast("Vista de la administración: solo lectura."); return; }
   switch(a){
     case "setup": {
       const nombre=String(draft("su_nombre","Nacho")).trim(), usuario=normU(draft("su_usuario","nacho")), pw=String(draft("su_pin")), h=draft("su_hora","09:30");
@@ -3479,8 +3484,10 @@ async function act(a, b){
       toast(v==="auto" ? "Juego automático para esa semana." : JUEGOS[v].nombre+" para esa semana."); break;
     }
     case "cal-mes": S.calMes = v; break;
-    case "ef-dia-on": { const on = !efDiaOn(); poneLS("mizar.efDia", on ? null : "0"); S.efAb = false; break; }
-    case "ef-abrir": S.efAb = !S.efAb; break;
+    case "ef-dia-on": { const on = !efDiaOn(); poneLS("mizar.efDia", on ? null : "0"); S.efAb = null; break; }
+    case "ef-abrir": { const i = Number(v), ab = S.efAb.ab; if (ab.has(i)) ab.delete(i); else ab.add(i);
+      if (b.dataset.id==="abajo"){ render(); const el = document.getElementById("efd-"+i); if (el && el.getBoundingClientRect().top<0) el.scrollIntoView({block:"start"}); return; } break; }
+    case "ef-todas": S.efAb.todas = true; break;
     case "ef-ir": if (b.dataset.i!=null){ (S.efAbiertas = S.efAbiertas || new Set()).add(mdDe(b.dataset.f)+"|"+b.dataset.i); }
       S.efFecha = b.dataset.f; S.efQ = ""; delete S.drafts.ef_q; S.tab = "efemerides"; S.modal = null; S.menu = false; window.scrollTo(0,0); break;
     case "ef-dia": S.efFecha = addDays(S.efFecha || today(), Number(v)); window.scrollTo(0,0); break;

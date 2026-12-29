@@ -109,11 +109,20 @@ with sync_playwright() as p:
     for u, quien in (("u5","residentes"),("u0","administradores"),("coc","la administración")):
         b, g = abrir(p, u, ANTES); y = g.evaluate("(document.querySelector('.ef-dia')||{getBoundingClientRect:()=>({top:9999})}).getBoundingClientRect().top")
         vale(f"la ven {quien} al entrar, sin bajar", y<250, y); vale("  sin × para quitarla ahí", "×" not in g.inner_text(".ef-dia"))
-        g.click(".ef-dia-h"); g.wait_for_timeout(200); t = g.inner_text(".ef-dia"); vale("  al tocarla sale el texto entero, de todas", "FINAL del texto" in t and "Otra de ejemplo" in t)
-        g.click(".ef-dia-h"); g.wait_for_timeout(200); vale("  y al volver a tocar se pliega", "FINAL del texto" not in g.inner_text(".ef-dia"))
+        vale("  un recuadro por cada una, con año y título", g.locator(".ef-dia").count()==2 and "1966" in g.inner_text("#efd-0") and "1980" in g.inner_text("#efd-1"))
+        g.click("#efd-0 .ef-dia-h"); g.wait_for_timeout(200); vale("  al tocar uno sale su texto entero, y solo el suyo", "FINAL del texto" in g.inner_text("#efd-0") and "Plegar" not in g.inner_text("#efd-1"))
+        g.click("#efd-1 .ef-dia-h"); g.click("#efd-0 .ef-dia-h"); g.wait_for_timeout(200); vale("  y cada uno se pliega por separado", "FINAL del texto" not in g.inner_text("#efd-0") and "Plegar" in g.inner_text("#efd-1"))
         toca(g, a="cuenta"); g.click('[data-a="ef-dia-on"]'); g.wait_for_timeout(200); q = g.locator(".ef-dia").count(); g.click('[data-a="ef-dia-on"]'); g.wait_for_timeout(200)
-        vale("  se quita y se pone desde el círculo", q==0 and g.locator(".ef-dia").count()==1); b.close()
+        vale("  se quita y se pone desde el círculo", q==0 and g.locator(".ef-dia").count()==2); b.close()
     b, g = abrir(p, "u0", ANTES); toca(g, a="tab", v="ajustes"); toca(g, a="aj-sec", v="efem"); g.click('[data-a="ef-dia-on"]'); toca(g, a="tab", v="semana"); vale("también desde Ajustes", g.locator(".ef-dia").count()==0); b.close()
+
+    d9 = seed(); d9["efemerides/12-29"]["items"] = [{"a":1950+i,"t":f"Ejemplo {i}","x":"Texto."} for i in range(7)]
+    b, g = abrir(p, "u5", ANTES, db=d9); n0 = g.locator(".ef-dia").count(); g.click('[data-a="ef-todas"]'); g.wait_for_timeout(200); vale("si hay muchas, tres a la vista y el resto con un toque", n0==3 and g.locator(".ef-dia").count()==7, n0); b.close()
+
+    print("Novedades")
+    for visto, quien in (("2026.12.29","quien ya había actualizado hoy"),("2026.11.28","quien viene de la versión anterior")):
+        b, g = abrir(p, "u5", ANTES, antes=f"if(!window.__nv){{window.__nv=1;localStorage.setItem('mizar.novedades','{visto}')}}"); t = g.inner_text(".modal")
+        vale(f"{quien} ve juntas todas las de hoy", all(x in t for x in ("Las efemérides del día","Mi semana, de un vistazo","Plantilla fija","Sin notificaciones")) and "Me voy unos días" not in t, t[:300]); b.close()
 
     print("Sin conexión")
     red = "window.__SINRED=true;Object.defineProperty(navigator,'onLine',{get:()=>!window.__SINRED});localStorage.setItem('mizar.cachePid','u5');localStorage.setItem('mizar.sesion',JSON.stringify({u:'auth_u5',pid:'u5',rol:'residente'}));"
