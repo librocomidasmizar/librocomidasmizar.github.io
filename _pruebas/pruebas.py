@@ -12,7 +12,7 @@ def parte(p, db, hora=DESPUES, dias=0, uid="coc"):
     b, g = abrir(p, uid, hora, db=db)
     if uid!="coc": toca(g, a="tab", v="parte")
     if dias: toca(g, a="parteday", v=str(dias)); g.wait_for_timeout(300)
-    r = g.evaluate("[document.querySelector('.est').innerText, ...[...document.querySelectorAll('.pt-g .pt-n')].map(x=>Number(x.innerText))]"); b.close(); return r
+    r = g.evaluate("[document.querySelector('.est').innerText, ...[...document.querySelectorAll('.pt-g .pt-n')].map(x=>Number(x.innerText)), [...document.querySelectorAll('.pt-ll .pt-n')].reduce((a,x)=>a+Number(x.innerText),0)]"); b.close(); return r
 def esperado(db, f):
     """El recuento hecho aparte, a mano, para compararlo con el de la aplicación."""
     wd = D.date.fromisoformat(f).weekday(); com = cen = des = lle = 0; sig = (D.date.fromisoformat(f)+D.timedelta(1)).isoformat()
@@ -43,6 +43,18 @@ with sync_playwright() as p:
     vale("el parte de hoy coincide con el recuento hecho aparte", hoy0[1:]==esperado(db,"2026-12-29"), (hoy0, esperado(db,"2026-12-29")))
     vale("y el de hace una semana (se pide al consultarlo)", sem0[1:]==esperado(db,"2026-12-22"), (sem0, esperado(db,"2026-12-22")))
     b, g = abrir(p, "coc", DESPUES, db=db); vale("los turnos suman el total de la comida", g.evaluate("[...document.querySelectorAll('.pt-c-f b')].reduce((a,x)=>a+Number(x.innerText),0)")==hoy0[1]); b.close()
+    dr = seed(); ay = "2026-12-29"
+    dr["pedidos/"+ay+"_u4"] = {"rid":"u4","fecha":ay,"comida":"segundo","cena":True,"desayuno":False,"llevar":"tupper","horaBolsa":"","ts":1}
+    dr["pedidos/"+ay+"_u11"] = {"rid":"u11","fecha":ay,"comida":"bolsa","cena":False,"desayuno":True,"llevar":"bolsa","horaBolsa":"13:30","ts":1}
+    for quien in ("coc", "u0"):
+        b, g = abrir(p, quien, ANTES, db=dr)
+        if quien=="u0": toca(g, a="tab", v="parte")
+        m = g.evaluate("""()=>{ const c=[...document.querySelectorAll('.pt-c-f')], de=t=>(c.find(x=>x.innerText.startsWith(t))||{innerText:''}).innerText.replace(/\\s+/g,' '), k=[...document.querySelectorAll('.pt-k')].map(x=>x.innerText), ll=[...document.querySelectorAll('.pt-ll-g > div')].map(x=>x.innerText);
+          return {seg:de('2.º'), bol:de('En bolsa'), cena:k[0], des:k[1], tup:ll[0], bm:ll[1], pie:document.querySelector('.pt-rg').innerText, todo:document.querySelector('#app')?document.querySelector('#app').innerText:document.body.innerText}; }""")
+        vale("los regímenes salen junto a cada comida ("+quien+")", "DF" in m["seg"] and "IB" in m["bol"] and "DF" in m["cena"] and "IB" not in m["cena"] and "IB" in m["des"] and "DF" not in m["des"], m)
+        vale("tupper y bolsa de comida, por separado ("+quien+")", "Tupper" in m["tup"] and "DF" in m["tup"] and "Bolsa de comida" in m["bm"] and "IB" in m["bm"] and "IB" not in m["tup"], m)
+        vale("la Administración no ve nombres ni el régimen" if quien=="coc" else "los administradores ven nombre y régimen", ("Sin gluten" in m["pie"] and "Daniel Ferrer" in m["pie"]) if quien=="u0" else ("gluten" not in m["todo"] and "Daniel" not in m["todo"] and "DF" in m["pie"]), m["pie"])
+        b.close()
     vale("a las 10:05 sale como cerrado", "definitivo" in hoy0[0], hoy0[0])
     def plantilla(hora, cambios, base=db):
         b, g = abrir(p, "u5", hora, db=base); toca(g, a="tab", v="plantilla")
