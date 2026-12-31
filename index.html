@@ -253,6 +253,9 @@ input:disabled{opacity:.5}
 .arrow:disabled{opacity:.35}
 .hora{display:flex;align-items:center;gap:10px;margin-top:10px}
 .hora input{max-width:140px}
+.hora.hoy{justify-content:space-between;background:var(--soft);border-radius:12px;padding:8px 8px 8px 12px}
+.hora.hoy label{margin:0;color:var(--ink);font-weight:700;font-size:15px}
+.hora.hoy input{width:auto;min-width:104px;flex:none;margin:0;font-weight:700}
 .editor-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
 
 /* Parte */
@@ -527,6 +530,10 @@ details.ln-d .den{padding:0 12px 12px 42px;font-size:15px}
 .pt-c-f{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid color-mix(in srgb, var(--primary-ink) 28%, transparent);padding:5px 0;font-size:15.5px;line-height:1.2}
 .pt-c-f small{display:block;font-size:12.5px;line-height:1.2}
 .pt-c-f b{font-family:var(--head);font-weight:750;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.pt-c-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 0 6px 10px;font-size:15px;line-height:1.25}
+.pt-c-h > span{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;min-width:0}
+.pt-c-h small{flex:1 0 100%;font-size:12.5px;line-height:1.2;overflow-wrap:anywhere}
+.pt-c-h b{font-family:var(--head);font-weight:750;font-size:17px;font-variant-numeric:tabular-nums}
 .pt-l{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
 .pt-k{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:7px 12px;display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}
 .pt-k .pt-t{color:var(--muted)}
@@ -608,7 +615,7 @@ const FB_CONFIG = {
   appId: "1:574865497497:web:ec6708809617672cd50708"
 };
 const DOMINIO = "libro-comidas-mizar.app";
-const VERSION = "2026.12.29-6"; // al cambiarla, cambiar también version.json (las pruebas lo comprueban)
+const VERSION = "2026.12.31-1"; // al cambiarla, cambiar también version.json (las pruebas lo comprueban)
 
 const fbApp = initializeApp(FB_CONFIG);
 const auth = getAuth(fbApp);
@@ -1339,7 +1346,7 @@ function tarjetaDia(r, f){
       ${bt("cena","luna","Cena", v.cena?"Sí":"No", v.cena, `data-a="set" data-ctx="${ctx}" data-k="cena" data-v="${!v.cena}" aria-pressed="${v.cena}"`)}
     </div>
     ${S.hoyCom && !aw.comida ? `<div class="seg" role="group" aria-label="Comida">${COMIDA.map(([val,l])=>`<button class="opt" data-a="set" data-ctx="${ctx}" data-k="comida" data-v="${val}" aria-pressed="${v.comida===val}">${l}</button>`).join("")}</div>` : ""}
-    ${v.comida==="bolsa" ? `<div class="hora"><label for="h_${ctx}">Hora de la bolsa</label><input class="input" type="time" id="h_${ctx}" data-hora="${ctx}" value="${esc(v.horaBolsa)}"></div>` : ""}
+    ${v.comida==="bolsa" && !aw.comida ? `<div class="hora hoy"><label for="h_${ctx}">¿A qué hora la quieres?</label><input class="input" type="time" id="h_${ctx}" data-hora="${ctx}" value="${esc(v.horaBolsa)}"></div>` : ""}
     ${v.llevar!=="nada" ? `<div class="hoyc-p"><span>${ic(v.llevar==="tupper"?"tupper":"bolsa")} Te llevas ${v.llevar==="tupper"?"tupper":"bolsa de comida"}.</span></div>` : ""}
     <div class="hoyc-p">${guardHTML(ctx) || (por ? `<span class="editado">Modificado por ${esc((resById(por.editadoPor)||{}).nombre||"un administrador")}.</span>` : "")}${manual && tpl ? `<button class="link" data-a="reset" data-f="${f}">Volver a la plantilla</button>` : ""}</div></div>`;
 }
@@ -1546,16 +1553,19 @@ function parteVista(f, anon){
   const plega = (id, ico, tit, den) => `<details class="ln-d no-print" ${S.drafts[id]?"open":""}><summary data-a="plegar" data-v="${id}">${svg(ico)}<span class="ln-t">${tit}</span></summary><div class="den">${den}</div></details>`;
   const cumple = [0,1].map(n=>({n, l:conCumple().filter(r=>diasHasta(r.cumple)===n).map(r=>nombreVis(r)+(edadProx(r)!=null?" ("+edadProx(r)+" años)":""))})).filter(x=>x.l.length);
   const vis = new Set(), prox = eventosEntre(today(), addDays(today(),3)).filter(x=>{ if (x.tipo==="cumple" || vis.has(x.clave)) return false; vis.add(x.clave); return true; });
+  // Las bolsas de ese día, hora por hora: a la administración, solo iniciales de quien lleva régimen; a los administradores, también los nombres
+  const horas = bolsasPorHora(d.bolsas, d.bolsasExtra, anon).map(x=>{
+    const l = d.bolsas.filter(o=>(o.sel.horaBolsa||"Sin hora")===x.h), e = x.n-l.length, sub = [anon ? "" : l.map(o=>o.r.nombre||iniciales(o.r)).join(", "), e ? "+ "+e+" extra" : ""].filter(Boolean).join(" ");
+    return `<div class="pt-c-h"><span>${x.h==="Sin hora" ? "Sin hora" : esc(h0(x.h))+" h"}${regIni(l,"comida")}${sub?`<small>${esc(sub)}</small>`:""}</span><b>${x.n}</b></div>`; }).join("");
   return `<div class="pt-e"><span class="est ${lk?"def":""}">${lk ? "Cerrado: es el definitivo" : `Provisional · cierra ${f===today() ? "" : "el "+esc(diaC(f))+" "}a las ${esc(h0(horaCierre(f)))}`}</span>
       <span class="row no-print" style="gap:6px;flex-wrap:nowrap"><button class="mini-b" data-a="pdf" data-f="${f}">PDF</button><button class="mini-b solo" data-a="print" data-f="${f}" aria-label="Imprimir">${svg("imprimir")}</button></span></div>
     <div class="pt-g">
       <section class="pt-c"><div class="pt-t">${svg("plato")}Comida</div><div class="pt-n">${total}</div>
-        ${d.turnos.map(t=>turno(t[0].replace("Turno normal","Normal"), t[1].length+t[2], masTxt(t[2],t[3]), regIni(t[1],"comida"))).join("")}${nB ? turno("En bolsa", nB, masTxt(exB,0), regIni(d.bolsas,"comida")) : ""}</section>
+        ${d.turnos.map(t=>turno(t[0].replace("Turno normal","Normal"), t[1].length+t[2], masTxt(t[2],t[3]), regIni(t[1],"comida"))).join("")}${turno("En bolsa", nB, "", "")}${horas}</section>
       <div class="pt-l">${lado("luna","Cena", d.cena[0].length+d.cena[1], [dia, masTxt(d.cena[1],0)], regIni(d.cena[0],"cena"))}${lado("cafe","Desayuno", d.desayuno[0].length+d.desayuno[1], [mD, masTxt(d.desayuno[1],0)], regIni(d.desayuno[0],"desayuno"))}</div>
     </div>
     <section class="pt-ll"><h3>Para llevar el ${mD}</h3><div class="pt-ll-g">${llevar("tupper","Tupper",d.tupper)}${llevar("bolsa","Bolsa de comida",d.bolsaM)}</div></section>
     ${regimenesHTML(d, anon)}
-    ${nB ? `<div class="ln">${svg("reloj")}<span class="ln-t"><b>Comida en bolsa ${f===today()?"de hoy":"del "+dia}</b><br>${bolsasPorHora(d.bolsas, d.bolsasExtra, anon).map(x=>`${x.h==="Sin hora" ? "Sin hora" : "A las "+esc(x.h)}: ${x.n} ${x.n===1?"bolsa":"bolsas"}${x.det?` <span class="muted">(${esc(x.det)})</span>`:""}`).join("<br>")}</span></div>` : ""}
     ${anon ? d.avisos.map(t=>`<div class="ln av">${svg("chincheta")}<span class="ln-t"><b>Aviso:</b> ${esc(t).replace(/\n/g,"<br>")}</span></div>`).join("") : ""}
     ${fuera.length ? plega("pf_open", "maleta", `<b>${fuera.length} fuera de casa:</b> ${fuera.map(x=>esc(anon ? iniciales(x.r) : String(x.r.nombre||"").split(" ")[0])).join(", ")}`,
         fuera.map(x=>`<div style="margin-top:6px">${anon ? `<b>${esc(iniciales(x.r))}</b>` : `<button class="link" style="padding:0;font-weight:700" data-a="au-admin" data-id="${x.r.id}">${esc(x.r.nombre||"")}</button>`}: ${esc(ausParteTxt(x.a, f))}</div>`).join("")) : ""}
@@ -2620,7 +2630,12 @@ const NOVEDADES = [
     if (rol!=="adscritos") l.push(["Sin notificaciones al móvil", [ "La aplicación ya no envía notificaciones. Los avisos y los mensajes se ven al entrar." ]]);
     l.push(["También sin conexión", [ "La aplicación se abre aunque no haya cobertura, con lo último que se guardó en el dispositivo." ]]);
     return l; }},
-  {id:"2026.12.29c", de: rol => ["residente","admin","cocina"].includes(rol) ? [["Las efemérides del día, al abrir", [ "Salen arriba, nada más entrar: un recuadro por cada una, con el año y el título. "+"<b>Tócalo</b>"+" para leer el texto entero y vuelve a tocarlo para plegarlo.", "Si prefieres no verlas: círculo de arriba a la derecha → "+"<b>«Efeméride al abrir»</b>"+"." ]]] : []}
+  {id:"2026.12.29c", de: rol => ["residente","admin","cocina"].includes(rol) ? [["Las efemérides del día, al abrir", [ "Salen arriba, nada más entrar: un recuadro por cada una, con el año y el título. "+"<b>Tócalo</b>"+" para leer el texto entero y vuelve a tocarlo para plegarlo.", "Si prefieres no verlas: círculo de arriba a la derecha → "+"<b>«Efeméride al abrir»</b>"+"." ]]] : []},
+  {id:"2026.12.31", de: rol => {
+    const b = s => "<b>"+s+"</b>", me = resById(S.session && S.session.uid), com = rol==="residente" || (rol==="admin" && me && esComensal(me)), l = [];
+    if (com) l.push(["Una bolsa de comida para hoy", [ "En "+b("Mi semana")+", toca "+b("Comida")+" y elige "+b("«En bolsa»")+". Debajo sale la hora: pon a la que la quieres.", "Se puede pedir el mismo día, hasta la hora límite." ]]);
+    if (rol==="cocina" || rol==="admin") l.push(["Las bolsas, hora por hora", [ "En el "+b("Parte del día")+", dentro del recuadro de la comida, sale cuántas bolsas hay para cada hora"+(rol==="cocina" ? ", con las "+b("iniciales")+" de quien lleva régimen." : " y de quién son.") ]]);
+    return l; }}
 ];
 const NOV_ID = NOVEDADES[NOVEDADES.length-1].id;
 /* «desde»: lo último que vio esa persona. Las del día más reciente salen siempre todas juntas, aunque ese día haya habido varias actualizaciones */
@@ -2631,7 +2646,7 @@ function guiaDe(rol){
   const RES = [
     ["Apuntarte cada día", [ "En "+b("Semana")+", el día que toca apuntar sale destacado: toca "+b("Comida")+" o "+b("Cena")+" para cambiarlo.", "Para los demás días, toca el día y marca lo que harás: desayuno, comida, cena y si te llevas algo.", "En la comida eliges "+b("1.er turno, normal, 2.º turno")+" o "+b("en bolsa")+" (con la hora a la que la quieres).", "Se guarda solo: verás "+b("«Guardado»")+". No hay botón de guardar." ]],
     ["La hora límite", [ "El parte de cada día se cierra a esta hora: "+b(horasTxt())+". Algún día, como un festivo, puede cambiar: la ficha te lo indica.", "El "+b("desayuno y el tupper o bolsa")+" de un día se cierran "+b("la víspera")+", porque se preparan la noche anterior.", "Lo que ya no se puede cambiar sale "+b("en gris")+".", "¿Se te ha pasado la hora? "+b("Llama a alguno de los administradores")+"." ]],
-    ["Tupper o bolsa de comida", [ "Si te llevas tupper o bolsa de comida, ese día "+b("no comes aquí")+": la comida se marca sola como «No como».", "Si luego eliges un turno de comida, el tupper se quita solo." ]],
+    ["Tupper o bolsa de comida", [ "¿Una bolsa para "+b("hoy")+"? Toca "+b("Comida")+", elige "+b("«En bolsa»")+" y pon la hora. Se puede pedir hasta la hora límite.", "Si te llevas tupper o bolsa de comida, ese día "+b("no comes aquí")+": la comida se marca sola como «No como».", "Si luego eliges un turno de comida, el tupper se quita solo." ]],
     ["Plantilla fija", [ "Está en "+b("Más → Plantilla fija")+". Rellénala una vez y se aplica sola cada semana.", "Si un día cambias de plan, cámbialo en Semana: solo afecta a ese día. Con «Volver a la plantilla» lo dejas como siempre.", "Si la cambias con el parte ya cerrado, el cambio vale desde el siguiente." ]],
     ["Me voy unos días", [ "En "+b("Mi semana")+", toca "+b("«Me voy»")+": pon cuándo te vas y para qué comida vuelves a casa.", "Esos días no se te apunta nada, aunque lo tengas en tu plantilla. La plantilla no se borra: al volver sigue igual.", "Para cambiarla o quitarla, toca "+b("«Cambiar»")+" en el aviso de arriba de la semana.", "Los demás lo ven en "+b("Quién come")+", y la administración en el Parte del día." ]],
     ["Quién come", [ "Ves cada día cuántos comen, cenan y desayunan, y quién.", "Toca un turno (por ejemplo, «Normal») para ver solo a esas personas, y toca los encabezados de la tabla para ordenarla." ]],
@@ -3134,6 +3149,7 @@ document.addEventListener("change", e => {
   if (e.target.type==="date" && /^au_(sal|vue)$/.test(e.target.dataset.draft||"")){ S.drafts[e.target.dataset.draft] = e.target.value; render(); return; }
   if (e.target.type==="date" && /^(nb|cb)_f$/.test(e.target.dataset.draft||"")){ S.drafts[e.target.dataset.draft] = e.target.value; delete S.drafts[e.target.dataset.draft.slice(0,2)+"_ok"]; render(); return; }
   const ctx = e.target.dataset && e.target.dataset.hora;
+  if (ctx && !e.target.value){ toast("Pon la hora a la que quieres la bolsa."); render(); return; }
   if (ctx) conGuardado(ctx, "bolsa a las "+e.target.value, ()=>guardarSel(ctx, {...selDe(ctx), horaBolsa:e.target.value}));
 });
 document.addEventListener("keydown", e => {
@@ -3372,7 +3388,7 @@ async function act(a, b){
           else toast("Ojo: ya tienes "+(p.llevar==="tupper"?"tupper":"bolsa de comida")+" preparado para ese día. Si también comes aquí, avisa a un administrador.");
         }
       }
-      if (k==="comida") S.hoyCom = false;
+      if (k==="comida") S.hoyCom = val==="bolsa" && !!S.hoyCom; // con «En bolsa» sigue abierta, con la hora debajo
       await conGuardado(dia, tG, ()=>guardarSel(ctx, sel)); return;
     }
     case "reset": {

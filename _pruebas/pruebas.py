@@ -50,11 +50,20 @@ with sync_playwright() as p:
         b, g = abrir(p, quien, ANTES, db=dr)
         if quien=="u0": toca(g, a="tab", v="parte")
         m = g.evaluate("""()=>{ const c=[...document.querySelectorAll('.pt-c-f')], de=t=>(c.find(x=>x.innerText.startsWith(t))||{innerText:''}).innerText.replace(/\\s+/g,' '), k=[...document.querySelectorAll('.pt-k')].map(x=>x.innerText), ll=[...document.querySelectorAll('.pt-ll-g > div')].map(x=>x.innerText);
-          return {seg:de('2.º'), bol:de('En bolsa'), cena:k[0], des:k[1], tup:ll[0], bm:ll[1], pie:document.querySelector('.pt-rg').innerText, todo:document.querySelector('#app')?document.querySelector('#app').innerText:document.body.innerText}; }""")
+          return {seg:de('2.º'), bol:[...document.querySelectorAll('.pt-c-h')].map(x=>x.innerText).join(' '), cena:k[0], des:k[1], tup:ll[0], bm:ll[1], pie:document.querySelector('.pt-rg').innerText, todo:document.querySelector('#app')?document.querySelector('#app').innerText:document.body.innerText}; }""")
         vale("los regímenes salen junto a cada comida ("+quien+")", "DF" in m["seg"] and "IB" in m["bol"] and "DF" in m["cena"] and "IB" not in m["cena"] and "IB" in m["des"] and "DF" not in m["des"], m)
         vale("tupper y bolsa de comida, por separado ("+quien+")", "Tupper" in m["tup"] and "DF" in m["tup"] and "Bolsa de comida" in m["bm"] and "IB" in m["bm"] and "IB" not in m["tup"], m)
         vale("la Administración no ve nombres ni el régimen" if quien=="coc" else "los administradores ven nombre y régimen", ("Sin gluten" in m["pie"] and "Daniel Ferrer" in m["pie"]) if quien=="u0" else ("gluten" not in m["todo"] and "Daniel" not in m["todo"] and "DF" in m["pie"]), m["pie"])
         b.close()
+    dh = {k:v for k,v in seed().items() if not (k.startswith("pedidos/"+ay) and v["comida"]=="bolsa")}
+    b, g = abrir(p, "coc", ANTES, db=dh); vale("sin bolsas, el parte dice «En bolsa 0»", re.sub(r"\s+"," ",g.locator(".pt-c-f").last.inner_text())=="En bolsa 0" and g.locator(".pt-c-h").count()==0); b.close()
+    for u, h in (("u4","14:00"),("u7","14:00"),("u11","09:45")): dh[f"pedidos/{ay}_{u}"] = {"residente":u,"fecha":ay,"comida":"bolsa","cena":True,"desayuno":True,"llevar":"nada","horaBolsa":h,"ts":1}
+    dh["extras/"+ay] = {"fecha":ay,"normal":2,"cena":1,"bolsas":{"14:00":1}}
+    for quien in ("coc","u0"):
+        b, g = abrir(p, quien, ANTES, db=dh)
+        if quien=="u0": toca(g, a="tab", v="parte")
+        r = [re.sub(r"\s+"," ",x) for x in g.locator(".pt-c-h").all_inner_texts()]; n = g.evaluate("[...document.querySelectorAll('.pt-c-f b')].reduce((a,x)=>a+Number(x.innerText),0)===Number(document.querySelector('.pt-c .pt-n').innerText)")
+        vale("bolsas hora por hora, con régimen ("+quien+")", n and r==(["9:45 h IB 1","14:00 h DF + 1 extra 3"] if quien=="coc" else ["9:45 h IB Ignacio Bermejo 1","14:00 h DF Daniel Ferrer, Fernando Vidal + 1 extra 3"]), r); b.close()
     vale("a las 10:05 sale como cerrado", "definitivo" in hoy0[0], hoy0[0])
     def plantilla(hora, cambios, base=db):
         b, g = abrir(p, "u5", hora, db=base); toca(g, a="tab", v="plantilla")
@@ -84,6 +93,12 @@ with sync_playwright() as p:
     vale("cambiar la cena de hoy con un toque", g.evaluate("__DB['pedidos/2026-12-29_u5'].cena")==False)
     vale("y sale «Guardado»", "Guardado: hoy no cenas" in g.inner_text(".hoyc"), g.inner_text(".hoyc"))
     g.click('.hoyc [data-a="hoy-com"]'); g.click('.hoyc [data-v="segundo"]'); g.wait_for_timeout(300); vale("cambiar el turno de comida", g.evaluate("__DB['pedidos/2026-12-29_u5'].comida")=="segundo")
+    vale("la hora no sale si no hay bolsa", g.locator(".hoyc .hora").count()==0); g.click('.hoyc [data-a="hoy-com"]'); g.click('.hoyc [data-v="bolsa"]'); g.wait_for_timeout(300)
+    vale("«En bolsa» para hoy: sale la hora debajo, con las 14:00", g.locator(".hoyc .seg + .hora").count()==1 and g.evaluate("(({comida,horaBolsa})=>[comida,horaBolsa])(__DB['pedidos/2026-12-29_u5'])")==["bolsa","14:00"])
+    g.fill(".hoyc .hora input", "12:15"); g.locator(".hoyc .hora input").dispatch_event("change"); g.wait_for_timeout(300)
+    vale("cambiar la hora de la bolsa", g.evaluate("__DB['pedidos/2026-12-29_u5'].horaBolsa")=="12:15" and "Bolsa 12:15" in g.inner_text(".hoyc"), g.inner_text(".hoyc"))
+    g.fill(".hoyc .hora input", ""); g.locator(".hoyc .hora input").dispatch_event("change"); g.wait_for_timeout(300); vale("la bolsa no se queda sin hora", g.evaluate("__DB['pedidos/2026-12-29_u5'].horaBolsa")=="12:15" and g.input_value(".hoyc .hora input")=="12:15")
+    g.click('.hoyc [data-v="normal"]'); g.wait_for_timeout(300); vale("y al volver a un turno se quita", g.evaluate("(({comida,horaBolsa})=>[comida,horaBolsa])(__DB['pedidos/2026-12-29_u5'])")==["normal",""] and g.locator(".hoyc .hora").count()==0)
     g.click('.hoyc [data-a="reset"]'); g.wait_for_timeout(300); vale("volver a la plantilla", g.evaluate("__DB['pedidos/2026-12-29_u5']===undefined"))
     toca(g, a="set", ctx="d:2026-12-31", k="llevar", v="tupper"); g.wait_for_timeout(300)
     vale("llevarse tupper quita la comida de ese día", g.evaluate("[__DB['pedidos/2026-12-30_u5'].llevar, __DB['pedidos/2026-12-31_u5'].comida]")==["tupper","no"]); b.close()
@@ -145,9 +160,9 @@ with sync_playwright() as p:
     b, g = abrir(p, "u5", ANTES, db=d9); n0 = g.locator(".ef-dia").count(); g.click('[data-a="ef-todas"]'); g.wait_for_timeout(200); vale("si hay muchas, tres a la vista y el resto con un toque", n0==3 and g.locator(".ef-dia").count()==7, n0); b.close()
 
     print("Novedades")
-    for visto, quien in (("2026.12.29","quien ya había actualizado hoy"),("2026.11.28","quien viene de la versión anterior")):
-        b, g = abrir(p, "u5", ANTES, antes=f"if(!window.__nv){{window.__nv=1;localStorage.setItem('mizar.novedades','{visto}')}}"); t = g.inner_text(".modal")
-        vale(f"{quien} ve juntas todas las de hoy", all(x in t for x in ("Las efemérides del día","Mi semana, de un vistazo","Plantilla fija","Sin notificaciones")) and "Me voy unos días" not in t, t[:300]); b.close()
+    for u, visto, si, no in (("u5","2026.12.29c",["Una bolsa de comida para hoy"],["Mi semana, de un vistazo","hora por hora"]),("u5","2026.11.28",["Una bolsa de comida para hoy","Las efemérides del día","Mi semana, de un vistazo","Plantilla fija"],["Me voy unos días"]),("coc","2026.12.29c",["Las bolsas, hora por hora"],["Una bolsa de comida para hoy"])):
+        b, g = abrir(p, u, ANTES, antes=f"if(!window.__nv){{window.__nv=1;localStorage.setItem('mizar.novedades','{visto}')}}"); m = g.inner_text(".modal")
+        vale(f"{u}, que venía de {visto}, ve lo que le toca", all(x in m for x in si) and not any(x in m for x in no), m[:300]); b.close()
 
     print("Sin conexión")
     red = "window.__SINRED=true;Object.defineProperty(navigator,'onLine',{get:()=>!window.__SINRED});localStorage.setItem('mizar.cachePid','u5');localStorage.setItem('mizar.sesion',JSON.stringify({u:'auth_u5',pid:'u5',rol:'residente'}));"
